@@ -31,6 +31,7 @@ import {
 } from "./client";
 import { studyModes as modes } from "./study-modes";
 import { StudyHistory } from "./study-history";
+import { FocusSharing } from "./friend-focus";
 import { useStudy } from "./study-provider";
 import type { Post, StudyMode } from "./types";
 import "./focus-room.css";
@@ -57,6 +58,7 @@ export function FocusView({ initialMode, initialSubject, initialTask }: { initia
   const [cardPending, setCardPending] = useState(false);
   const [shared, setShared] = useState<Post>();
   const [zen, setZen] = useState(false);
+  const room = useRef<HTMLDivElement>(null);
 
   const session = state?.session;
   const task = choices?.tasks.find((item) => item.id === taskId);
@@ -86,13 +88,45 @@ export function FocusView({ initialMode, initialSubject, initialTask }: { initia
   }, []);
 
   useEffect(() => {
+    let wasFullscreen = false;
+    const element = room.current;
+    function syncFullscreen() {
+      if (document.fullscreenElement === element) {
+        wasFullscreen = true;
+      } else if (wasFullscreen) {
+        wasFullscreen = false;
+        setZen(false);
+      }
+    }
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    return () => {
+      document.removeEventListener("fullscreenchange", syncFullscreen);
+      if (document.fullscreenElement === element && element) void document.exitFullscreen().catch(() => {});
+    };
+  }, []);
+
+  function leaveZen() {
+    setZen(false);
+    if (room.current && document.fullscreenElement === room.current) void document.exitFullscreen().catch(() => {});
+  }
+
+  useEffect(() => {
     if (!zen) return;
     function exitOnEscape(event: KeyboardEvent) {
-      if (event.key === "Escape" && !event.defaultPrevented) setZen(false);
+      if (event.key === "Escape" && !event.defaultPrevented) leaveZen();
     }
     window.addEventListener("keydown", exitOnEscape);
     return () => window.removeEventListener("keydown", exitOnEscape);
   }, [zen]);
+
+  function toggleZen() {
+    if (zen) {
+      leaveZen();
+      return;
+    }
+    setZen(true);
+    void room.current?.requestFullscreen?.().catch(() => {});
+  }
 
   function begin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -159,12 +193,13 @@ export function FocusView({ initialMode, initialSubject, initialTask }: { initia
   }
 
   return (
-    <div className="moku-focus-page" data-zen={zen || undefined}>
+    <div ref={room} className="moku-focus-page" data-zen={zen || undefined}>
       <header className="moku-page-head">
         <div>
           <h1>Focus room</h1>
           <p>Set aside time for one thing.</p>
         </div>
+        <FocusSharing />
       </header>
       <div className="moku-focus-grid">
         <section className="moku-timer-panel" aria-label="Focus timer" data-phase={phase} data-environment={environment}>
@@ -190,7 +225,7 @@ export function FocusView({ initialMode, initialSubject, initialTask }: { initia
               type="button"
               className="moku-zen-toggle"
               aria-pressed={zen}
-              onClick={() => setZen(!zen)}
+              onClick={toggleZen}
             >
               {zen ? <Minimize2 size={16} aria-hidden="true" /> : <Maximize2 size={16} aria-hidden="true" />}
               {zen ? "Exit Zen" : "Zen mode"}

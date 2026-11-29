@@ -2,7 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { studyMinutes } from "../workspace-types";
-import { rpc } from "./db";
+import { db, rpc } from "./db";
 import { body, enforceOrigin, fail, json, route } from "./http";
 import { requireMember } from "./profile";
 import { limit } from "./rate-limit";
@@ -77,5 +77,25 @@ export function preferencesPresence(request: Request) {
       } : {}),
     });
     return json(result);
+  });
+}
+
+export function shareFocus(request: Request) {
+  return route(async () => {
+    enforceOrigin(request);
+    const { user } = await requireMember();
+    await limit(request, "write", user.id);
+    const { audience } = z.object({ audience: z.enum(["connections", "private"]) }).parse(await body(request));
+    const { error } = await db().from("profiles").update({ presence_audience: audience }).eq("id", user.id);
+    if (error) fail(503, "PRESENCE_UNAVAILABLE", "Could not change focus sharing. Try again.");
+    return json({ audience });
+  });
+}
+
+export function friendFocus(request: Request) {
+  return route(async () => {
+    const { user } = await requireMember();
+    await limit(request, "read", user.id);
+    return json(await rpc("moku_friend_focus", { p_actor: user.id }));
   });
 }

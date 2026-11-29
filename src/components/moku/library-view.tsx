@@ -11,6 +11,7 @@ import { countdown, errorText, json, request, studyDuration } from "./client";
 import { DiscoverView } from "./discover-view";
 import { PersonAvatar } from "./person-avatar";
 import { useMokuRealtime } from "./realtime";
+import { FriendFocus } from "./friend-focus";
 import { useStudy } from "./study-provider";
 
 const tablePath = (id: string) => `/library?table=${id}#study-table`;
@@ -178,9 +179,11 @@ export function LibraryView({ selected, inboxEnabled }: { selected?: string; inb
   return <div className="moku-library moku-living-library">
     <header className="moku-library-hero">
       <Image src="/quiet-library/daylight.webp" alt="" fill priority sizes="(max-width: 750px) 100vw, 980px" />
+      <span className="moku-library-seal" lang="ja" aria-hidden="true">黙</span>
       <div><h1>The Living Library</h1><p>Find a study partner or set a place and time to focus together.</p>
         <Link className="moku-subtle-link" href="/settings#presence-settings-title">Set your living status <ArrowRight size={16} aria-hidden="true" /></Link></div>
     </header>
+    <FriendFocus />
 
     <section className="moku-work-section moku-tables" aria-labelledby="study-tables-title">
       <header className="moku-work-heading"><h2 id="study-tables-title">Study tables</h2>

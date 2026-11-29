@@ -113,6 +113,7 @@
 .moku-shell:has(.moku-focus-page[data-zen]) .moku-app-body { margin: 0; background: #1b2d23; }
 .moku-shell:has(.moku-focus-page[data-zen]) .moku-content { width: 100%; padding: 0; }
 .moku-focus-page[data-zen] .moku-focus-grid { grid-template-columns: minmax(0, 1fr); }
+.moku-focus-page:fullscreen { overflow: auto; background: #0c130f; }
 .moku-focus-page[data-zen] .moku-timer-panel { min-height: 100svh; border-radius: 0; padding: clamp(22px, 6vw, 88px); align-content: center; }
 .moku-focus-page[data-zen] .moku-timer-top { position: absolute; top: clamp(12px, 3vw, 38px); left: clamp(20px, 6vw, 88px); right: clamp(20px, 6vw, 88px); }
 .moku-focus-page[data-zen] .moku-timer-dial { margin-top: 30px; }

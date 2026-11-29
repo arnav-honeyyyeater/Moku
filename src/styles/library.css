@@ -8,6 +8,7 @@
 .moku-living-library .moku-library { width: auto; }
 .moku-living-library > section:last-child { margin-top: 22px; }
 .moku-living-library .moku-subject-rail a { display: flex; align-items: center; gap: 6px; }
+.moku-library-seal { position: absolute; inset-block-start: clamp(12px, 2vw, 24px); inset-inline-end: clamp(12px, 2vw, 24px); display: grid; place-items: center; inline-size: 2rem; aspect-ratio: 1; border: 1px solid #f3e9ce88; border-radius: var(--radius-sm); color: #fff1d0; background: #18261ed9; font-size: .95rem; }
 .moku-living-library .moku-subject-rail small { color: var(--muted); }
 .moku-table-detail { margin-block: 12px; padding: clamp(12px, 2.5vw, 20px); background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); overflow-wrap: anywhere; }
 .moku-table-detail h3 { margin: 0; color: var(--green-strong); font: 555 1.55rem/1.08 var(--display); }

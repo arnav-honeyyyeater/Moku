@@ -57,13 +57,18 @@ try {
     const followed = await api(source, `/api/connections/${target.id}`, "PATCH", { action: "follow", value: true });
     assert.equal(followed.status(), 200);
   }
-  await host.page.goto(origin + "/settings");
-  const audience = host.page.getByLabel("Who can see my status");
-  assert.equal(await audience.inputValue(), "private");
-  await audience.selectOption("connections");
-  await host.page.getByRole("button", { name: "Save living status" }).click();
-  await host.page.getByText("Living status saved.").waitFor();
+  await Promise.all([member.page.goto(origin + "/library"), host.page.goto(origin + "/focus")]);
+  const friends = member.page.getByRole("region", { name: "Friends studying" });
+  await friends.getByText("Friends appear here when they share a study session.").waitFor();
+  const shareControl = host.page.getByRole("button", { name: "Share focus with friends", exact: true });
+  await shareControl.waitFor();
   assert.equal((await api(host, "/api/study", "POST", { action: "start", requestId: randomUUID(), mode: "7/3", topic: "A private session objective" })).status(), 200);
+  const privateFriends = await (await api(member, "/api/library/friends")).json();
+  assert.deepEqual(privateFriends, { connections: 1, studying: [] });
+  await shareControl.click();
+  await friends.getByRole("link", { name: /Library host.*Focusing/ }).waitFor({ timeout: 10_000 });
+  const strangers = await (await api(visitor, "/api/library/friends")).json();
+  assert.deepEqual(strangers, { connections: 0, studying: [] });
   const visible = await (await api(member, "/api/discover?q=" + host.username)).json();
   const hidden = await (await api(visitor, "/api/discover?q=" + host.username)).json();
   assert.equal(visible.items[0].activity.status, "focusing");
@@ -73,6 +78,7 @@ try {
   assert.deepEqual(visible.items[0].sharedInterests, ["calculus"]);
   const prior = (await study(host)).session;
   assert.equal((await api(host, "/api/study", "POST", { action: "end", sessionId: prior.id, revision: prior.revision })).status(), 200);
+  await friends.getByText("Friends appear here when they share a study session.").waitFor({ timeout: 10_000 });
 
   await host.page.goto(origin + "/library");
   await host.page.getByRole("heading", { name: "The Living Library" }).waitFor();

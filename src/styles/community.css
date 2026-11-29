@@ -60,8 +60,19 @@
   font-size: 13px;
 }
 .moku-study-desks > [data-occupied] { padding: 0; border: 1px solid var(--control-line); border-top: 2px solid var(--green); background: var(--panel); color: var(--green-strong); }
+.moku-study-desks > [data-occupied] .moku-desk-art { animation: moku-seat-taken var(--state) var(--ease-out) both; }
+@keyframes moku-seat-taken { from { opacity: .48; translate: 0 -3px; } to { opacity: 1; translate: 0 0; } }
 .moku-study-desks a { width: 100%; min-height: 135px; padding: 11px 8px; display: grid; justify-items: center; align-content: start; overflow-wrap: anywhere; }
 .moku-study-desks a:hover { background: var(--green-soft); }
+.moku-focus-sharing { display: grid; justify-items: start; gap: 4px; }
+.moku-focus-sharing small { color: var(--muted); }
+.moku-friend-focus > div { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 8px 16px; }
+.moku-friend-focus > ul { display: flex; flex-wrap: wrap; gap: 8px 16px; list-style: none; padding: 0; margin: 8px 0 0; }
+.moku-friend-focus li { min-width: 0; max-width: 100%; }
+.moku-friend-focus li a { display: flex; min-height: 44px; align-items: center; gap: 8px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 5px; }
+.moku-friend-focus li a:hover { background: var(--green-soft); }
+.moku-friend-focus li a > span:last-child { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.moku-friend-focus li small { display: flex; align-items: center; gap: 4px; color: var(--muted); }
 .moku-desk-art { margin-bottom: 5px; max-width: 100%; }
 .moku-desk-time { margin-top: 4px; font-variant-numeric: tabular-nums; font-weight: 700; }
 .moku-more-desks { min-height: 44px; }

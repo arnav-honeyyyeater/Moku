@@ -177,7 +177,7 @@ export function AuthView({
             </span>
             <h1 id="auth-title" ref={titleRef} tabIndex={-1}>Check your inbox.</h1>
             <p role="status">
-              If an account matches that email, we’ll send a password reset link.
+              If an account matches that email, we’ll send a password reset link. Check Spam if it doesn’t arrive.
             </p>
             <Link className="moku-subtle-link" href="/auth/login">
               Back to sign in

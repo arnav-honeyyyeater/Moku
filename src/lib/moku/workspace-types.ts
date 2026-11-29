@@ -16,7 +16,7 @@ export const deskItems: Record<DeskItem, { name: string; sessions: number }> = {
 export type Stats = {
   days: { date: string; seconds: number; sessions: number }[];
   distribution: { subject_id: string | null; name: string | null; seconds: number; sessions: number }[];
-  recent: { id: string; date: string; topic: string; seconds: number; subjectId: string | null; taskId: string | null; reflection: string | null }[];
+  recent: { id: string; date: string; topic: string; seconds: number; subjectId: string | null; taskId: string | null; reflection: string | null; tableId?: string | null }[];
   lifetimeSessions: number;
   completedTasks: number;
   focusing: Profile[];

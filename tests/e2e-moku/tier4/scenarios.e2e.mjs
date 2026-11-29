@@ -37,6 +37,7 @@ export const tests = [
       let ctxB;
       try {
         cleanup.trackActiveStudySession(ctx.client, "A");
+        await cleanup.optIntoPublicFocus(ctx.client, "A");
 
         const judgeA = await ctx.client.ensureJudge("A");
         const judgeB = await ctx.client.ensureJudge("B");

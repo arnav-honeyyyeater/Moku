@@ -5,11 +5,11 @@ Recruit students with different devices and study habits. Ask each to use an app
 ## Tasks
 
 1. Create or use an approved account.
-2. Set up a profile, add a subject, and choose a focus session.
-3. Start a focus block.
-4. Navigate to the journal and return while the timer is active.
-5. Find another student in Discover and try the desk view.
-6. Inspect or share completed study progress in the isolated environment.
+2. Set up a profile, crop a photo, and select an appearance.
+3. Add a subject and task in My Desk. Start a linked focus block.
+4. Open the Common Room and save a post or answer. Return to the timer.
+5. Find another student through the Living Library and join an invited study table.
+6. Review the individual focus credit in Progress and save a private reflection in the isolated environment.
 
 ## Questionnaire
 

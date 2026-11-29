@@ -4,7 +4,9 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { resolvePlaywright } from "./lib/config.mjs";
 
-const origin = "http://localhost:3000";
+const protectedUrl = process.env.MOKU_WORKSPACE_TEST_PREVIEW;
+const origin = protectedUrl ? new URL(protectedUrl).origin : "http://localhost:3000";
+if (protectedUrl) assert.match(origin, /^https:\/\/moku-study-in-sync-[a-z0-9]+-just-me-a519\.vercel\.app$/);
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 assert.equal(new URL(url).hostname, "uowunmtedxbjqlxnjxkm.supabase.co", "Use the isolated Moku project.");
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -30,6 +32,7 @@ async function open(label, width) {
   const context = await browser.newContext({ viewport: { width, height: 860 }, reducedMotion: "reduce" });
   await context.addCookies(cookies.filter(({ value }) => value).map(({ name, value }) => ({ name, value, url: origin, httpOnly: true })));
   const page = await context.newPage();
+  if (protectedUrl) await page.goto(protectedUrl, { waitUntil: "domcontentloaded" });
   page.on("pageerror", (cause) => errors.push(cause.message));
   page.on("response", (response) => { if (response.status() >= 500 && response.url().startsWith(origin)) errors.push(new URL(response.url()).pathname); });
   return { page, context, id };

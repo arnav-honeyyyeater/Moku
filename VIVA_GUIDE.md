@@ -14,7 +14,7 @@ The server checks for a verified Supabase user. Accounts without a profile go th
 
 ## What are the important database relationships?
 
-A profile links to one Auth user. Each study session belongs to one profile. Daily cards and Notes reference their authors. Posts have comments and hearts. Inbox records are separate and store encrypted messages and recovery material.
+A profile links to one Auth user. Subjects organize a student's tasks, Bookshelf items, and study sessions. The social tables link students to follows, posts, bookmarks, replies, and notifications. A study table has a host, members, and optional invitees. Each round creates a distinct session for every participating student. Inbox stores ciphertext and encrypted recovery material.
 
 ## How does the timer stay accurate?
 
@@ -26,7 +26,11 @@ Start retries reuse an identifier. Pause, resume, and end commands include a rev
 
 ## What can peers see?
 
-Discover shows permitted active focus topics, time remaining and profile data. Breaks and pauses leave the live desk view. The history route filters by the signed-in actor. Students choose whether to publish a daily study card.
+Students choose their living-status audience and decide separately whether to share a study subject or remaining time. The desk map shows only permitted focus sessions. Personal history, task records, and saved documents belong to their owner. Students choose whether to publish a daily study card.
+
+## What happens if the host disconnects?
+
+All participants use a common Postgres deadline and retain credit after the block ends. Membership and the timer remain available on reconnect. The host can explicitly close a table. Leaving before the focus deadline cancels unfinished credit for that student.
 
 ## How is student data protected?
 
@@ -42,4 +46,4 @@ Vercel builds a Git commit and associates it with the production domain. Protect
 
 ## What is still needed?
 
-Public signup requires production mail delivery. The study pilot and representative field performance still need data. Study history shows the past seven days.
+The study pilot and representative field performance still need data. Group messaging and encrypted message attachments require their own security validation.

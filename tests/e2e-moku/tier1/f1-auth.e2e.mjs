@@ -77,7 +77,7 @@ export const tests = [
         assertCookieFlags(cookies);
 
         await page.goto(`${ctx.baseUrl}/`, { waitUntil: "networkidle" });
-        assert(/\/(feed|onboarding)/.test(page.url()), `Expected GET / when signed in to redirect to /feed or /onboarding, got ${page.url()}`);
+        assert(/\/(desk|onboarding)/.test(page.url()), `Expected GET / when signed in to redirect to /desk or /onboarding, got ${page.url()}`);
       } finally {
         await context.close();
       }

@@ -212,8 +212,8 @@ export const tests = [
         assertEqual(await page.getByRole("button", { name: "Edit profile" }).count(), 0, "Edit profile hidden on peer");
         assertEqual(await page.getByRole("button", { name: "Sign out" }).count(), 0, "Sign out hidden on peer");
 
-        await page.locator("a.moku-back[href='/discover']").click();
-        await page.waitForURL("**/discover");
+        await page.locator("a.moku-back[href='/library']").click();
+        await page.waitForURL("**/library");
         assert(judgeB.userId.length > 0, "judgeB userId verified");
       } finally {
         await context.close();

@@ -3,14 +3,15 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, LayoutGrid, List, Radio, Search, X } from "lucide-react";
+import { statusLabels } from "@/lib/moku/library-types";
 import { countdown, errorText, request } from "./client";
 import { PersonAvatar } from "./person-avatar";
 import { useMokuRealtime } from "./realtime";
 import type { Discovery } from "./types";
 
-export function DiscoverView() {
+export function DiscoverView({ embedded = false }: { embedded?: boolean }) {
   const [input, setInput] = useState("");
-  const [libraryMap, setLibraryMap] = useState(false);
+  const [libraryMap, setLibraryMap] = useState(embedded);
   const [result, setResult] = useState<{
     term: string;
     items: Discovery[];
@@ -68,20 +69,25 @@ export function DiscoverView() {
 
   const active =
     visible?.items.filter(
-      (item) => item.live && Date.parse(item.live.deadlineAt) > now,
+      (item) => item.activity?.status === "focusing"
+        ? !item.activity.deadlineAt || Date.parse(item.activity.deadlineAt) > now
+        : item.live && Date.parse(item.live.deadlineAt) > now,
     ) ?? [];
   const activeIds = new Set(active.map(({ profile }) => profile.id));
   const people =
     visible?.items.filter(({ profile }) => !activeIds.has(profile.id)) ?? [];
+  const matches = term ? [] : (visible?.items ?? []).filter((item) => item.sharedInterests?.length)
+    .sort((first, second) => Number(second.activity?.status === "looking") - Number(first.activity?.status === "looking")
+      || (second.sharedInterests?.length ?? 0) - (first.sharedInterests?.length ?? 0)).slice(0, 4);
 
   return (
     <div className="moku-library">
-      <header className="moku-page-head">
+      {!embedded && <header className="moku-page-head">
         <div>
           <h1>Discover</h1>
           <p>See who’s in the library, or find someone by name or study tag.</p>
         </div>
-      </header>
+      </header>}
       <div className="moku-library-body">
         <div className="moku-search" role="search">
           <Search size={21} />
@@ -167,7 +173,7 @@ export function DiscoverView() {
                   </ul>
                 ) : (
                   <div className="moku-live-empty">
-                    <p>No one is focusing right now.</p>
+                    <p>No shared focus sessions are visible right now.</p>
                     <Link className="moku-subtle-link" href="/focus">
                       Start a session
                     </Link>
@@ -175,6 +181,10 @@ export function DiscoverView() {
                 )}
               </section>
             )}
+            {!!matches.length && <section className="moku-discover-section" aria-labelledby="moku-partner-title">
+              <header className="moku-section-head"><div><h2 id="moku-partner-title">Study partners</h2></div></header>
+              <ul className="moku-discover-list">{matches.map((item) => <Person key={item.profile.id} item={item} now={now} showMatches />)}</ul>
+            </section>}
             {!!people.length && (
               <section
                 className="moku-discover-section"
@@ -227,12 +237,12 @@ function Desks({ active, now, showList }: { active: Discovery[]; now: number; sh
   return (
     <>
       <ul className="moku-study-desks" aria-label="Study desks">
-        {occupied.map(({ profile, live }) => (
+        {occupied.map(({ profile, live, activity }) => (
           <li key={profile.id} data-occupied>
             <Link href={"/u/" + encodeURIComponent(profile.username)}>
               <DeskIllustration occupied />
               <strong>{profile.displayName}</strong>
-              <span>{live?.topic || "Focus block"}</span>
+              <span>{activity?.subject || live?.topic || "Focus block"}</span>
               {live && <span className="moku-desk-time">{countdown(Date.parse(live.deadlineAt) - now)} left</span>}
             </Link>
           </li>
@@ -257,12 +267,12 @@ function Desks({ active, now, showList }: { active: Discovery[]; now: number; sh
   );
 }
 
-function Person({ item, now }: { item: Discovery; now: number }) {
-  const { profile, live } = item;
+function Person({ item, now, showMatches = false }: { item: Discovery; now: number; showMatches?: boolean }) {
+  const { profile, live, activity } = item;
   return (
     <li
       className={
-        live
+        live || activity?.status === "focusing"
           ? "moku-discover-card moku-discover-card--live"
           : "moku-discover-card"
       }
@@ -272,11 +282,9 @@ function Person({ item, now }: { item: Discovery; now: number }) {
         <div className="moku-discover-person">
           <strong>{profile.displayName}</strong>
           <span>@{profile.username}</span>
-          {live?.topic ? (
-            <p>{live.topic}</p>
-          ) : (
-            !!profile.studyTags.length && <p>{profile.studyTags.join(" · ")}</p>
-          )}
+          {activity && <p>{statusLabels[activity.status]}{activity.subject && ` · ${activity.subject}`}</p>}
+          {showMatches && !!item.sharedInterests?.length && <p>Shared interests · {item.sharedInterests.join(", ")}</p>}
+          {!activity && !!profile.studyTags.length && <p>{profile.studyTags.join(" · ")}</p>}
         </div>
         {live && (
           <span

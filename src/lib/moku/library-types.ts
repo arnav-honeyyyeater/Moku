@@ -41,9 +41,15 @@ export type StudyTable = {
   phase: "waiting" | "focus" | "break";
   deadlineAt: string | null;
   lastRound: string | null;
+  scheduledAt: string | null;
+  presenceKey: string | null;
   mySeconds: number;
   members: { profile: Profile; activity: Activity | null }[];
 };
+
+export function studyTableDate(date: string) {
+  return new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(date));
+}
 
 export type Library = {
   activeId: string | null;

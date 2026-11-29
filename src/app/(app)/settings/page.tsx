@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AppearanceControl } from "@/components/moku/appearance-control";
 import { MemberSettingsForm } from "@/components/moku/member-settings";
+import { PresenceSettings } from "@/components/moku/presence-settings";
 
 export default function SettingsPage() {
   return (
@@ -11,6 +12,7 @@ export default function SettingsPage() {
         <AppearanceControl />
       </section>
       <MemberSettingsForm />
+      <PresenceSettings />
       <section className="moku-settings-section" aria-labelledby="account-settings-title">
         <h2 id="account-settings-title">Account</h2>
         <Link className="moku-subtle-link" href="/profile">Edit your profile</Link>

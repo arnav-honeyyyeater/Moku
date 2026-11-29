@@ -42,6 +42,12 @@ Render before and after on mobile and desktop. Check 360, 390, 768, 1024, and 14
 
 The academic release adds named onboarding steps, keeps the Focus shortcut visible across routes, and adds an optional desk map alongside the accessible Discover list. A desk points to a real permitted session and uses the same profile links as the list. Study history uses a native disclosure and provides text equivalents for daily bars. The landing demo shifts the library artwork from daylight to evening as it comes into view. Reduced motion keeps a static scene and the same controls. Kinfolk's natural interiors and editorial section pacing informed the composition. [Kinfolk](https://www.kinfolk.com/)
 
+## Phase 3
+
+Light and Obsidian share the Fraunces and DM Sans type system. Obsidian uses a black reading surface with sage controls and accessible contrast. The System setting follows the device and applies before the page paints. The mobile dock places Focus centrally with Desk, Feed, Library, and Messages nearby.
+
+My Desk puts study tasks beside deadlines and goal progress. The Common Room varies the composer and post layout for questions, resource links and PDFs, polls, and study cards. The Bookshelf and subject views use the same forms and resource lists. The Library uses the existing window artwork and illustrated desks with an equal list view. Shared tables show their real participants and current phase. Ambient sound requires an explicit press. Focus, task completion, and route motion honor reduced motion.
+
 ## Original artwork
 
 The built-in ImageGen tool generated the two 3:2 environmental artworks. Optimized WebP copies live in `public/quiet-library/daylight.webp` and `public/quiet-library/evening.webp`.

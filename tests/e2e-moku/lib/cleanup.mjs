@@ -7,6 +7,20 @@ export class CleanupRegistry {
     this.tasks.push({ label, fn });
   }
 
+  async optIntoPublicFocus(client, judgeKey) {
+    const path = "/api/library/presence";
+    const previous = await client.apiAs(judgeKey, path);
+    if (previous.status !== 200) throw new Error("Could not read the synthetic student's presence preferences.");
+    this.register("restore living status preferences", async () => {
+      const restored = await client.apiAs(judgeKey, path, { method: "POST", jsonBody: previous.data });
+      if (restored.status !== 200) throw new Error(`Could not restore test preferences (${restored.status}).`);
+    });
+    const saved = await client.apiAs(judgeKey, path, { method: "POST", jsonBody: {
+      audience: "campus", shareSubject: true, shareTimer: true, subject: null, kind: null,
+    } });
+    if (saved.status !== 200) throw new Error("Could not opt the synthetic student into shared presence.");
+  }
+
   trackPost(client, judgeKey, postId) {
     if (!postId) return;
     this.register(`delete post ${postId}`, async () => {

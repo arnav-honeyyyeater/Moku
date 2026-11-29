@@ -40,6 +40,8 @@
 .moku-task-list .moku-muted { grid-column: 1/-1; margin: 0 0 0 26px; font-size: .83rem; }
 .moku-task-check { display: grid; place-items: center; width: 35px; height: 35px; background: var(--paper); color: var(--muted); border: 1px solid var(--control-line); border-radius: var(--radius-sm); }
 .moku-task-check[aria-pressed="true"] { background: var(--green); color: var(--on-primary); }
+.moku-task-check[aria-pressed="true"] svg { animation: moku-task-check var(--state) var(--ease-out) both; }
+@keyframes moku-task-check { from { scale: .75; opacity: .5; } to { scale: 1; opacity: 1; } }
 .moku-task-list [data-complete] strong { text-decoration: line-through; }
 .moku-task-list li > div > small { display: block; color: var(--muted); }
 .moku-task-actions { display: flex; align-items: center; justify-content: end; flex-wrap: wrap; gap: 2px 8px; }
@@ -78,6 +80,8 @@
 .moku-desk-items label[data-locked] { color: var(--muted); }
 .moku-desk-items input { accent-color: var(--green); }
 .moku-desk-items small { display: block; }
+.moku-form .moku-work-checkbox { display: flex; align-items: center; gap: 8px; width: fit-content; }
+.moku-work-checkbox input { accent-color: var(--green); width: 18px; height: 18px; flex: none; }
 @media (max-width: 760px) {
   .moku-desk-layout { grid-template-columns: minmax(0, 1fr); margin-top: 16px; gap: 0; }
   .moku-desk-context { grid-template-columns: repeat(2, minmax(0, 1fr)); }

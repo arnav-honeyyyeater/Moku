@@ -180,10 +180,10 @@ export const tests = [
         cleanup.trackSyntheticSession(ctx.dbHelper, sessionId);
 
         await ctx.dbHelper.backdateRunningSessionDeadline(sessionId, 3);
+        const afterRes = await ctx.client.apiAs("A", "/api/study");
         await pageA.reload({ waitUntil: "networkidle" });
         await pageA.locator(".moku-phase", { hasText: "Rest time" }).waitFor();
 
-        const afterRes = await ctx.client.apiAs("A", "/api/study");
         assertEqual(afterRes.data.session?.phase, "break", "session transitioned to break");
         assertEqual(afterRes.data.session?.status, "running", "break is running");
         assertEqual(afterRes.data.todaySeconds, beforeSeconds + 1500, "full 25m block credited");

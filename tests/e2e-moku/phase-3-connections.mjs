@@ -71,6 +71,18 @@ async function send(page, text) {
   return result;
 }
 
+function encryptedBroadcast(frame) {
+  const body = typeof frame === "string" ? JSON.parse(frame) : null;
+  if (body) {
+    const payload = Array.isArray(body) ? body[4] : body.payload;
+    return payload?.event === "dm:changed" ? payload.payload?.message : undefined;
+  }
+  if (frame[0] !== 4 || frame[4] !== 1) return undefined;
+  const start = 5 + frame[1];
+  if (frame.subarray(start, start + frame[2]).toString() !== "dm:changed") return undefined;
+  return JSON.parse(frame.subarray(start + frame[2] + frame[3]).toString()).message;
+}
+
 try {
   const first = await fixture("one");
   const second = await fixture("two");
@@ -78,6 +90,25 @@ try {
   const a = await open(first, { width: 1440, height: 900 });
   const b = await open(second, { width: 390, height: 720 });
   const c = await open(observer, { width: 768, height: 900 });
+  let reverseDelivery = false;
+  const reordered = [];
+  await b.page.routeWebSocket(/\/realtime\/v1\/websocket/, (clientSocket) => {
+    const serverSocket = clientSocket.connectToServer();
+    let deferred;
+    serverSocket.onMessage((frame) => {
+      const message = reverseDelivery ? encryptedBroadcast(frame) : null;
+      if (!message || message.senderId !== first.id) { clientSocket.send(frame); return; }
+      if (!deferred) {
+        deferred = { frame, sequence: message.seq };
+        return;
+      }
+      const earlier = deferred;
+      deferred = undefined;
+      reordered.push([message.seq, earlier.sequence]);
+      clientSocket.send(frame);
+      clientSocket.send(earlier.frame);
+    });
+  });
   const intruder = createClient(url, key, authOptions);
   const credentials = await intruder.auth.signInWithPassword({ email: observer.email, password: observer.password });
   assert.ifError(credentials.error);
@@ -143,6 +174,8 @@ try {
   assert.notEqual(envelope.ciphertext, intro);
   const threadId = envelope.threadId;
   assert.equal((await api(c.context, `/api/dm?resource=messages&threadId=${threadId}`)).status(), 404);
+  const pendingThreads = (await (await api(b.context, "/api/dm?resource=threads")).json()).threads;
+  assert.equal(pendingThreads.find(({ id }) => id === threadId).unread, 1);
   await b.page.goto(origin + "/inbox?thread=" + threadId);
   assert.equal(await verify(b.page), aCode);
   await b.page.getByText(intro, { exact: true }).waitFor();
@@ -153,6 +186,25 @@ try {
   const replay = await api(a.context, "/api/dm", "POST", { action: "send", envelope });
   assert.equal(replay.status(), 200);
   assert.equal((await replay.json()).message.seq, (await invitation.json()).message.seq);
+
+  await b.page.locator("[data-live=true][role=status]").waitFor({ state: "attached" });
+  await api(b.context, "/api/dm", "POST", { action: "conversation", kind: "receipts", value: true, threadId });
+  reverseDelivery = true;
+  const olderMessage = "First by durable sequence " + tag;
+  const newerMessage = "Second by durable sequence " + tag;
+  assert.equal((await send(a.page, olderMessage)).status(), 200);
+  assert.equal((await send(a.page, newerMessage)).status(), 200);
+  await b.page.getByText(newerMessage, { exact: true }).waitFor();
+  assert.deepEqual(await b.page.getByText(/by durable sequence/).allTextContents(), [olderMessage, newerMessage]);
+  assert.ok(reordered.some(([higher, lower]) => higher === lower + 1), "A real encrypted broadcast arrived ahead of its predecessor");
+  reverseDelivery = false;
+  const received = await (await api(a.context, "/api/dm?resource=threads")).json();
+  let read = received.threads.find(({ id }) => id === threadId).readSeq ?? 0;
+  for (let attempt = 0; attempt < 5 && read < 4; attempt++) {
+    const threads = await (await api(a.context, "/api/dm?resource=threads")).json();
+    read = threads.threads.find(({ id }) => id === threadId).readSeq ?? 0;
+  }
+  assert.ok(read >= 4);
 
   await b.context.setOffline(true);
   const offline = "Catch-up after reconnect " + tag;
@@ -172,7 +224,7 @@ try {
   assert.equal((await api(b.context, `/api/feed/${post.id}`)).status(), 404);
   assert.equal((await send(a.page, "Blocked fixture attempt")).status(), 403);
   assert.deepEqual(failures, []);
-  console.log("PASS Encrypted request, both directions, reconnect, device recovery, deduplication and blocking");
+  console.log("PASS Encrypted requests, unread and optional read receipts, real out-of-order delivery, reconnect, device recovery, deduplication and blocking");
 } finally {
   await browser.close();
   for (const person of fixtures) {

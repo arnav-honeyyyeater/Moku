@@ -21,7 +21,7 @@ flowchart LR
     Public["Landing"] --> Account["Approved account or signup"]
     Account --> Verified["Verified email and session"]
     Verified --> Profile{"Profile exists?"}
-    Profile -->|Yes| Feed["Study journal"]
+    Profile -->|Yes| Desk["My Desk"]
     Profile -->|No| Setup["Profile, subjects, first block"]
     Setup --> Save["Validated profile write"]
     Save --> Focus["Focus room"]
@@ -46,12 +46,22 @@ stateDiagram-v2
     BreakPaused --> Ready: end
 ```
 
-Postgres stores the deadline, phase, revision and idempotent start request ID. A scheduler and elapsed-session reads reconcile deadlines. The client uses `serverNow` to estimate its clock offset and calculates remaining time from the deadline. One `StudyProvider` owns requests and user Realtime updates for the protected layout. The room and navigation shortcut display the same session. Discover refreshes active focus sessions through its existing private channel. The history API filters completed blocks by the verified member and groups them by IST date.
+Postgres stores the deadline, phase, revision and idempotent start request ID. A scheduler and elapsed-session reads reconcile deadlines. The client uses `serverNow` to estimate its clock offset and calculates remaining time from the deadline. One `StudyProvider` supplies the same session to Focus and the navigation shortcut. The history and workspace APIs scope study activity to the verified member and group it by IST date.
 
-## Data model and deployment
+## Workspace, community, and presence
 
-Profiles link to Supabase accounts. Study sessions, posts, comments, hearts, and Notes reference members or their journal entries. Inbox stores encrypted messages, identity material and encrypted backups.
+Profiles link to Auth users. Tasks and Bookshelf entries can reference only a subject owned by the same member. The workspace serves personal documents through an owner-checked route from a private bucket. Feed posts, follows, bookmarks, moderation reports, and durable notices use authenticated server writes. Direct client database grants remain disabled for the new app tables.
 
-Vercel production uses production Supabase. Protected previews use an isolated project with synthetic accounts. The academic release uses existing database tables and migrations.
+Living status defaults to Only me. Students can allow mutual follows or all signed-in students to see it and separately share study details. Manual statuses expire after 45 minutes. Study sessions supply authoritative focus and break states. Directory and room responses respect blocks. A private channel for each joined study table tracks current connections with anonymous connection metadata.
 
-For rollback, select the prior READY production deployment in Vercel and use Instant Rollback. The preceding release is the `Campus-connect:moku` build at `2902041`. Verify both the public domain and its reported commit afterward. The backup Git branch preserves the previously reviewed Quiet Library source at `aaa871d`.
+## Shared timer and encrypted Messages
+
+A table allows two to eight students, with a campus, mutual-follow or invite-only audience. The host schedules an optional start and starts each round. Postgres locks the table and participant profiles before creating one session per joined student with a common deadline. The unique active-session constraint and idempotent round ID prevent concurrent solo sessions and duplicate credit. Disconnecting preserves the deadline. Leaving early ends that student's unfinished session. When the host closes the table, outstanding sessions reconcile and members retain completed credit.
+
+Messages reuse device keys, identity verification, and encrypted backups. A first message from an unfamiliar student goes through a request. The server stores ciphertext and sequence metadata. User-scoped broadcasts deliver ciphertext or trigger catch-up, and the client merges by durable sequence across refresh and reconnect. The backup phrase and decrypted text stay in the browser.
+
+## Deployment and rollback
+
+Vercel production uses production Supabase. Protected previews use a separate Supabase project and synthetic accounts. Apply compatible database migrations before shipping a build that consumes them. The deployment history and migration identifiers are in [Phase 3](PHASE_3.md).
+
+For rollback, select the preceding verified READY production deployment in Vercel and use Instant Rollback. Verify its commit and the public domain after reassignment. Keep the forward-compatible database migrations. Update the relevant environment flag and deploy again if a feature needs to be paused.

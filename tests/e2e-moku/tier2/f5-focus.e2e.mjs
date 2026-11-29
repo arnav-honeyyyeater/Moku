@@ -113,7 +113,7 @@ export const tests = [
       try {
         const badPayloads = [
           { action: "start", mode: "25/5", topic: "x".repeat(81), requestId: randomUUID() },
-          { action: "start", mode: "90/15", topic: "Valid", requestId: randomUUID() },
+          { action: "start", mode: "121/15", topic: "Valid", requestId: randomUUID() },
           { action: "start", mode: "25/5", topic: "Valid", requestId: "bad-uuid" },
         ];
         for (const payload of badPayloads) {

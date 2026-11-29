@@ -9,6 +9,7 @@ export function useMokuRealtime(
   refresh: (payload?: unknown) => void,
   event = "study:changed",
   refreshOnConnect = true,
+  trackPresence = false,
 ) {
   const latest = useRef(refresh);
   useEffect(() => {
@@ -45,12 +46,18 @@ export function useMokuRealtime(
         if (controller.signal.aborted) return;
         if (!channel && topic) {
           channel = client.channel(topic, { config: { private: true } });
-          channel
-            .on("broadcast", { event }, ({ payload }) => latest.current(payload))
-            .subscribe((status) => {
-              if (refreshOnConnect && status === "SUBSCRIBED" && !controller.signal.aborted)
-                latest.current();
+          if (trackPresence) {
+            channel.on("presence", { event: "sync" }, () => {
+              if (channel && !controller.signal.aborted) latest.current(Object.keys(channel.presenceState()).length);
             });
+          } else {
+            channel.on("broadcast", { event }, ({ payload }) => latest.current(payload));
+          }
+          channel.subscribe((status) => {
+            if (controller.signal.aborted || status !== "SUBSCRIBED") return;
+            if (trackPresence) void channel?.track({ connected: true });
+            else if (refreshOnConnect) latest.current();
+          });
         }
         retry = setTimeout(
           () => void connect(),
@@ -68,5 +75,5 @@ export function useMokuRealtime(
       clearTimeout(retry);
       if (client && channel) void client.removeChannel(channel);
     };
-  }, [topic, event, refreshOnConnect]);
+  }, [topic, event, refreshOnConnect, trackPresence]);
 }

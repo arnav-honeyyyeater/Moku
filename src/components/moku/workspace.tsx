@@ -5,8 +5,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowDown, ArrowRight, ArrowUp, BookOpen, Check, FileText, Lamp, Leaf, Notebook, Plus, Sprout, Timer } from "lucide-react";
 import { deskItems, type DeskItem, type Entry, type Goals, type Subject, type Task, type Workspace } from "@/lib/moku/workspace-types";
+import { studyTableDate, type Library } from "@/lib/moku/library-types";
 import { useAppProfile } from "./app-shell";
 import { errorText, json, request, studyDuration } from "./client";
+import { useMokuRealtime } from "./realtime";
 import { SavedPosts } from "./saved-posts";
 
 type Commit = (command: Record<string, unknown>, attachment?: File) => Promise<boolean>;
@@ -120,6 +122,24 @@ function GoalMeter({ title, seconds, minutes }: { title: string; seconds: number
 
 const ornament = { notebook: Notebook, seedling: Sprout, fern: Leaf, lamp: Lamp };
 
+function DeskTables({ userId }: { userId?: string }) {
+  const [tables, setTables] = useState<Library["tables"]>([]);
+  const [revision, setRevision] = useState(0);
+  useMokuRealtime(userId ? "moku:user:" + userId : undefined, () => setRevision((value) => value + 1), "table:changed", false);
+  useEffect(() => {
+    const controller = new AbortController();
+    request<Library>("/api/library", { signal: controller.signal })
+      .then((data) => setTables(data.tables.filter(({ joined, invited }) => joined || invited)))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [revision]);
+  if (!tables.length) return null;
+  return <section className="moku-work-section"><h2>Study tables</h2><ul className="moku-deadlines">{tables.slice(0, 3).map((table) =>
+    <li key={table.id}><span className="moku-muted">{table.scheduledAt && !table.lastRound
+      ? <time dateTime={table.scheduledAt}>{studyTableDate(table.scheduledAt)} IST</time> : table.invited ? "Invited" : "Open"}</span>
+      <Link href={`/library?table=${table.id}#study-table`}>{table.title}</Link></li>)}</ul></section>;
+}
+
 export function DeskView() {
   const workspace = useWorkspace();
   const { data, pending, commit } = workspace;
@@ -149,6 +169,8 @@ export function DeskView() {
         <GoalMeter title="This week" seconds={data.stats.days.filter(({ date }) => date >= data.weekOf).reduce((total, day) => total + day.seconds, 0)} minutes={data.goals.weekly_minutes} />
         <Link href="/progress" className="moku-subtle-link">Progress and goals <ArrowRight size={15} /></Link></section>
       <section className="moku-work-section"><h2>Upcoming deadlines</h2>{deadlines.length ? <ul className="moku-deadlines">{deadlines.map((task) => <li key={task.id}><time dateTime={task.due_on!}>{displayDate(task.due_on!)}</time><a href={`#task-${task.id}`}>{task.title}</a></li>)}</ul> : <p className="moku-muted">Nothing due yet.</p>}</section>
+      <DeskTables userId={profile?.id} />
+      {data.stats.recent[0] && <section className="moku-work-section"><h2>Last focus block</h2><p>{data.stats.recent[0].topic} · {studyDuration(data.stats.recent[0].seconds)}</p><Link className="moku-subtle-link" href="/progress">Review progress <ArrowRight size={15} /></Link></section>}
       {!!data.stats.focusing.length && <section className="moku-work-section"><h2>Studying now</h2><ul className="moku-contribution-list">{data.stats.focusing.map((person) => <li key={person.id}><Link className="moku-subtle-link" href={`/u/${person.username}`}>{person.displayName}</Link></li>)}</ul></section>}
       <section className="moku-work-section"><h2>Close at hand</h2><Link className="moku-subtle-link" href="/bookshelf">Bookshelf <ArrowRight size={15} /></Link><Link className="moku-subtle-link" href="/notifications">{unread ? `${unread} unread notifications` : "Notifications"} <ArrowRight size={15} /></Link></section>
     </aside></div>}
@@ -282,7 +304,7 @@ export function ProgressView({ selectedSession }: { selectedSession?: string }) 
       <section className="moku-work-section"><h2>Goals and desk items</h2><GoalsForm goals={data.goals} sessions={data.stats.lifetimeSessions} commit={commit} pending={pending} /></section>
       <section className="moku-work-section"><h2>Weekly reflection</h2><form className="moku-form" onSubmit={async (event) => { event.preventDefault(); if (await commit({ action: "week", date: data.weekOf, text: week ?? data.reflection })) setSaved("Reflection saved."); }}>
         <label>Week of {displayDate(data.weekOf)}<textarea rows={3} className="moku-input" maxLength={1600} value={week ?? data.reflection} onChange={(event) => setWeek(event.currentTarget.value)} /></label><button type="submit" className="moku-button" disabled={pending}>Save weekly reflection</button></form></section>
-      <section className="moku-work-section" id="session-reflection"><h2>Recent sessions</h2><ul className="moku-restricted-list">{data.stats.recent.map((item) => <li key={item.id}><span>{item.topic} · {studyDuration(item.seconds)}</span><button type="button" className="moku-subtle-link" onClick={() => setReflection({ id: item.id, text: item.reflection ?? "" })}>{item.reflection ? "Edit reflection" : "Reflect"}</button></li>)}</ul>
+      <section className="moku-work-section" id="session-reflection"><h2>Recent sessions</h2><ul className="moku-restricted-list">{data.stats.recent.map((item) => <li key={item.id}><span>{item.topic} · {studyDuration(item.seconds)}{item.tableId && " · Shared table"}</span><button type="button" className="moku-subtle-link" onClick={() => setReflection({ id: item.id, text: item.reflection ?? "" })}>{item.reflection ? "Edit reflection" : "Reflect"}</button></li>)}</ul>
       {reflection && <form className="moku-form" onSubmit={async (event) => { event.preventDefault(); if (await commit({ action: "session", ...reflection })) { setReflection(null); setSaved("Session reflection saved."); } }}><label>Session reflection<textarea className="moku-input" maxLength={1000} rows={3} value={reflection.text} onChange={(event) => setReflection({ ...reflection, text: event.currentTarget.value })} /></label><button type="submit" className="moku-button" disabled={pending}>Save session reflection</button></form>}
       {saved && <p className="moku-status" role="status">{saved}</p>}</section>
     </>}

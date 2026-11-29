@@ -7,10 +7,11 @@ Coursework competes with other commitments and digital distractions. Students st
 ## Features
 
 - Guided onboarding for profile, subjects, and the first focus block.
-- A synchronized 25/5 or 50/10 timer with an active-session shortcut across the app.
-- Discover search and a desk view for real active focus sessions.
-- Private seven-day study history, daily study cards, academic Notes, and the study journal.
-- End-to-end encrypted Inbox behind the DM flag.
+- My Desk, private subjects and tasks, a Bookshelf, study goals, and reflections.
+- Preset and custom focus blocks with private history, an active-session shortcut, and optional daily study cards.
+- The Common Room, with typed posts, threaded answers, resources, polls, follows, and bookmarks.
+- The Living Library, with opt-in activity, partner discovery, and synchronized study tables for two to eight students.
+- Encrypted one-to-one Messages with requests, device recovery, and per-conversation read receipts.
 
 ## Run locally
 
@@ -29,10 +30,10 @@ Run `npm test` for unit and integration tests, `npm run test:moku` for focused M
 - To pause public registrations, turn off new signups in Supabase Auth, set `SIGNUPS_ENABLED=false` in Vercel, and redeploy. For an immediate application rollback, reassign the production domain to the previous verified deployment. Keep email confirmation and Turnstile enabled so existing accounts can still sign in securely.
 - For a judge-only demo, leave signup disabled in both places. Create confirmed accounts through the Supabase dashboard or Auth Admin API. Set `JUDGE_LOGIN_EMAILS` to their comma-separated email addresses if Turnstile is pending. Generate and distribute judge passwords through a secure channel.
 - Disable public Realtime channels in the Supabase project. Set both Upstash credentials to use Redis. When both are empty, Moku enforces the same rolling windows through its server-only Postgres limiter.
-- Keep `DM_ENABLED=false` until two accounts verify keys, exchange ciphertext in both directions, and restore history in a clean browser. The backup uses a separate recovery phrase that only the account holder can retain. Password reset keeps the existing DM identity.
+- Enable `DM_ENABLED` only for a candidate that passes the encrypted Messages acceptance checks in [Testing](TESTING.md). The backup uses a separate recovery phrase that only the account holder can retain. Password reset keeps the existing DM identity.
 
 The app uses Supabase Auth, Postgres, Realtime, Storage, and Cron, with optional Upstash Redis. Turnstile and custom SMTP support open registration. The judging deployment can use the free plans of Vercel, Supabase, Cloudflare, Upstash, and Resend within their allowances.
 
-Next.js, React, TypeScript and CSS render the site. Store `SUPABASE_SECRET_KEY`, `RATE_LIMIT_HMAC_SECRET`, and optional Upstash credentials in the server environment. Study history is limited to seven days. A student can resume an interrupted setup in the same browser where storage is available. The session preset applies to the student's first Focus entry.
+Next.js, React, TypeScript and CSS render the site. Store `SUPABASE_SECRET_KEY`, `RATE_LIMIT_HMAC_SECRET`, and optional Upstash credentials in the server environment. Focus shows the past seven days and Progress shows the previous eight weeks. A student can resume an interrupted setup in the same browser where storage is available. The session preset applies to the student's first Focus entry.
 
-[Architecture](ARCHITECTURE.md) · [Design](DESIGN.md) · [Testing](TESTING.md) · [SDG alignment](SDG_ALIGNMENT.md) · [Evaluation](EVALUATION.md) · [Demo guide](DEMO_GUIDE.md) · [Viva guide](VIVA_GUIDE.md)
+[Phase 3 release record](PHASE_3.md) · [Architecture](ARCHITECTURE.md) · [Design](DESIGN.md) · [Testing](TESTING.md) · [SDG alignment](SDG_ALIGNMENT.md) · [Evaluation](EVALUATION.md) · [Demo guide](DEMO_GUIDE.md) · [Viva guide](VIVA_GUIDE.md)

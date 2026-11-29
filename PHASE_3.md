@@ -3,9 +3,9 @@
 ## Release state
 
 - [x] Public registration and recovery shipped at `b7c43c0`. External mail delivery, code expiry, Turnstile, onboarding, and sign-in were verified.
-- [x] 3.1 Community and Obsidian shipped at `1eee812`. Encrypted Messages remain behind the production feature flag while verification continues.
-- [ ] 3.2 Personal workspace passed desktop and mobile rehearsal against the isolated database. The release candidate adds authenticated My Desk, private tasks and materials, custom Focus, and credited progress.
-- [ ] 3.3 The Living Library
+- [x] 3.1 Community and Obsidian shipped at `1eee812`. The isolated Messages rehearsal passed private-channel isolation, ciphertext storage, and delivery and recovery checks.
+- [x] 3.2 Personal workspace shipped at `4465f09` after an isolated hosted rehearsal. It includes authenticated My Desk, private tasks and materials, custom Focus, and credited progress.
+- [ ] 3.3 The Living Library candidate adds opt-in living status, shared interests, subject communities, scheduled tables, invitations and synchronized rounds. The isolated rehearsal covers two students and a separate observer.
 
 ## Baseline
 

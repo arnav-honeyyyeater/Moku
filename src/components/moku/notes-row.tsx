@@ -121,12 +121,12 @@ export function NotesRow() {
     <section className="moku-notes" aria-labelledby="moku-notes-title">
       <header className="moku-section-head">
         <div>
-          <NotebookPen size={18} />
+          <NotebookPen size={18} aria-hidden="true" />
           <h2 id="moku-notes-title">Notes</h2>
         </div>
         <button
           type="button"
-          className="moku-subtle-link"
+          className="moku-subtle-link moku-note-edit"
           aria-expanded={open}
           aria-controls={open ? "moku-note-form" : undefined}
           onClick={() => {
@@ -149,8 +149,7 @@ export function NotesRow() {
         >
           <label htmlFor="moku-note-text">Your note</label>
           <p id="moku-note-hint">
-            Add a little context to today’s focus time. The note expires after
-            24 hours.
+            Add a note alongside today’s focus time. It expires after 24 hours.
           </p>
           <input
             className="moku-input"

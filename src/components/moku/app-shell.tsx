@@ -3,13 +3,13 @@
 import { createContext, useContext, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CircleUserRound, Compass, House, Inbox, Timer } from "lucide-react";
+import { BookOpen, CircleUserRound, Compass, Inbox, Timer } from "lucide-react";
 import { Brand } from "./brand";
 import { PersonAvatar } from "./person-avatar";
 import type { Profile } from "./types";
 
 const destinations = [
-  { href: "/feed", label: "Feed", mobile: "Feed", icon: House },
+  { href: "/feed", label: "Feed", mobile: "Feed", icon: BookOpen },
   { href: "/discover", label: "Discover", mobile: "Discover", icon: Compass },
   { href: "/focus", label: "Focus", mobile: "Focus", icon: Timer },
   { href: "/inbox", label: "Inbox", mobile: "Inbox", icon: Inbox },

@@ -74,14 +74,14 @@ export function DiscoverView() {
     visible?.items.filter(({ profile }) => !activeIds.has(profile.id)) ?? [];
 
   return (
-    <>
+    <div className="moku-library">
       <header className="moku-page-head">
         <div>
           <h1>Discover</h1>
-          <p>See who’s studying or look up a classmate.</p>
+          <p>See who’s in the library, or find someone by name or study tag.</p>
         </div>
       </header>
-      <div className="moku-narrow">
+      <div className="moku-library-body">
         <div className="moku-search" role="search">
           <Search size={21} />
           <label className="sr-only" htmlFor="moku-discover-query">
@@ -113,7 +113,7 @@ export function DiscoverView() {
           )}
         </div>
         {!visible ? (
-          <p className="moku-empty" role="status">
+          <p className="moku-route-loading" role="status">
             {term ? "Searching…" : "Finding people…"}
           </p>
         ) : visible.error ? (
@@ -153,7 +153,7 @@ export function DiscoverView() {
                     ))}
                   </ul>
                 ) : (
-                  <div className="moku-empty moku-live-empty">
+                  <div className="moku-live-empty">
                     <p>No one is focusing right now.</p>
                     <Link className="moku-subtle-link" href="/focus">
                       Start a session
@@ -170,7 +170,7 @@ export function DiscoverView() {
                 <header className="moku-section-head">
                   <div>
                     <h2 id="moku-people-title">
-                      {term ? "People matching your search" : "People"}
+                      {term ? "People matching your search" : "People in the library"}
                     </h2>
                   </div>
                 </header>
@@ -195,7 +195,7 @@ export function DiscoverView() {
           </>
         )}
       </div>
-    </>
+    </div>
   );
 }
 

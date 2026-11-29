@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, MailCheck } from "lucide-react";
-import { Brand } from "./brand";
+import { AuthFrame } from "./auth-frame";
 import { Captcha, captchaSiteKey } from "./captcha";
 import { errorText, json, request } from "./client";
 
@@ -106,8 +106,7 @@ export function AuthView({
   }
 
   return (
-    <main className="moku-auth-frame">
-      <Brand />
+    <AuthFrame>
       <section className="moku-auth-panel" aria-labelledby="auth-title">
         {closed ? (
           <>
@@ -253,6 +252,6 @@ export function AuthView({
           </>
         )}
       </section>
-    </main>
+    </AuthFrame>
   );
 }

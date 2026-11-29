@@ -1,87 +1,86 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, BookOpen, Clock3, Radio } from "lucide-react";
+import { ArrowDown, ArrowRight, BookOpen } from "lucide-react";
 import { Brand } from "@/components/moku/brand";
+import { LandingDemo } from "@/components/moku/landing-demo";
+import { LandingMotion } from "@/components/moku/landing-motion";
 import { getUser } from "@/lib/moku/server/auth";
 import { redirect } from "next/navigation";
+import styles from "./landing.module.css";
 
 export default async function HomePage() {
   if (await getUser()) redirect("/feed");
   const signupsOpen = process.env.SIGNUPS_ENABLED !== "false";
+  const entry = signupsOpen ? "/auth/signup" : "/auth/login";
+  const entryLabel = signupsOpen ? "Create an account" : "Sign in to Moku";
 
   return (
-    <main className="moku-landing">
-      <header className="moku-landing-nav">
+    <div className={styles.landing}>
+      <a href="#intro-title" className="moku-skip">Skip to content</a>
+      <header className={styles.nav + " moku-landing-nav"}>
         <Brand />
-        <Link href="/auth/login" className="moku-button">
-          Sign in
-        </Link>
-      </header>
-      <section className="moku-hero" aria-labelledby="intro-title">
-        <div className="moku-hero-copy">
-          <div className="moku-hero-kicker">
-            <span /> A study space for students
-          </div>
-          <h1 id="intro-title">
-            Study{" "}
-            <br />
-            <em>in sync.</em>
-          </h1>
-          <p>
-            Set a focus timer, find people studying right now, and share what
-            you worked on.
-          </p>
-          <Link
-            href={signupsOpen ? "/auth/signup" : "/auth/login"}
-            className="moku-button moku-button--primary"
-          >
-            {signupsOpen ? "Create an account" : "Sign in to Moku"}{" "}
-            <ArrowRight size={18} />
+        <nav aria-label="Main navigation">
+          <a className={styles.navStory} href="#try-focus">How it works</a>
+          <Link href="/auth/login" className="moku-button">
+            Sign in <ArrowRight size={16} aria-hidden="true" />
           </Link>
-        </div>
-        <div className="moku-hero-art" aria-hidden="true">
-          <Image
-            className="moku-hero-photo"
-            src="/moku-study.webp"
-            alt=""
-            fill
-            sizes="(max-width: 760px) 90vw, 50vw"
-            priority
-          />
-          <div className="moku-hero-grid" />
-          <div className="moku-hero-paper">
-            <div className="moku-hero-paper-heading">
-              <Clock3 size={18} /> Focus session<span>25 / 5</span>
-            </div>
-            <div className="moku-hero-clock">
-              <span>25:00</span>
-              <small>READY TO FOCUS</small>
-            </div>
-            <div className="moku-hero-paper-foot">
-              <span />
-              <span />
-              <span />
+        </nav>
+      </header>
+
+      <main id="landing-story">
+        <section className={styles.hero + " moku-hero"} aria-labelledby="intro-title">
+          <div className={styles.heroCopy}>
+            <p className={styles.kicker}>A shared study space</p>
+            <h1 id="intro-title">
+              Study{" "}<br />
+              <em>in sync.</em>
+            </h1>
+            <p className={styles.intro}>
+              Take a seat in a quieter corner of the internet. Focus on what matters, study alongside others, and keep a record of the work you finish.
+            </p>
+            <div className={styles.heroActions}>
+              <Link href={entry} className="moku-button moku-button--primary">
+                {entryLabel} <ArrowRight size={17} aria-hidden="true" />
+              </Link>
+              <a href="#try-focus" className="moku-subtle-link">
+                Try the timer <ArrowDown size={16} aria-hidden="true" />
+              </a>
             </div>
           </div>
-          <div className="moku-hero-tag">
-            <Radio size={17} /> Studying together
+          <figure className={styles.heroFigure}>
+            <div className={styles.heroFrame}>
+              <Image
+                className={styles.heroImage + " moku-hero-photo"}
+                src="/quiet-library/daylight.webp"
+                alt="An open notebook on a wooden desk overlooking a misty mountain valley."
+                priority
+                fill
+                sizes="(max-width: 760px) 94vw, (max-width: 1400px) 54vw, 755px"
+              />
+            </div>
+            <figcaption>
+              <BookOpen size={15} aria-hidden="true" /> The Quiet Library
+            </figcaption>
+          </figure>
+        </section>
+
+        <LandingDemo />
+
+        <section className={styles.invitation} aria-labelledby="invitation-title" data-library-reveal>
+          <div className={styles.inviteCopy}>
+            <h2 id="invitation-title">Take a seat.</h2>
+            <p>Bring whatever you’re working on today.</p>
           </div>
-        </div>
-      </section>
-      <footer className="moku-landing-footer">
-        <span>
-          <Clock3 size={17} /> Focus and break timers
-        </span>
-        <span>
-          <Radio size={17} /> Live study sessions
-        </span>
-        <span>
-          <BookOpen size={17} /> Notes from your day
-        </span>
-        <Link href="/privacy" className="moku-subtle-link moku-landing-privacy">
-          Privacy
-        </Link>
+          <Link href={entry} className="moku-button moku-button--primary">
+            {entryLabel} <ArrowRight size={17} aria-hidden="true" />
+          </Link>
+        </section>
+      </main>
+      <footer className={styles.footer + " moku-landing-footer"}>
+        <Brand />
+        <Link href="/privacy" className="moku-subtle-link">Privacy</Link>
       </footer>
-    </main>
+      <LandingMotion />
+    </div>
   );
 }

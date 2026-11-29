@@ -1,5 +1,27 @@
 import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import "@/styles/globals.css";
+import "@/styles/shell.css";
+import "@/styles/journal.css";
+import "@/styles/community.css";
+
+const fraunces = localFont({
+  src: [
+    { path: "./fonts/fraunces.woff2", weight: "100 900", style: "normal" },
+    { path: "./fonts/fraunces-italic.woff2", weight: "100 900", style: "italic" },
+  ],
+  variable: "--font-editorial",
+  display: "swap",
+  fallback: ["Georgia"],
+});
+
+const dmSans = localFont({
+  src: "./fonts/dm-sans.woff2",
+  weight: "100 1000",
+  variable: "--font-interface",
+  display: "swap",
+  fallback: ["Arial"],
+});
 
 export const metadata: Metadata = {
   title: { default: "Moku — Study in sync", template: "%s · Moku" },
@@ -7,14 +29,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f7f5ed",
+  themeColor: "#f4f1e8",
   colorScheme: "light",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body className="antialiased min-h-screen">{children}</body>
+    <html lang="en" className={`${fraunces.variable} ${dmSans.variable}`}>
+      <body>{children}</body>
     </html>
   );
 }

@@ -1,0 +1,132 @@
+.moku-journal { max-width: 900px; margin-inline: auto; }
+.moku-journal-focus {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: clamp(15px, 2.8vw, 26px);
+  margin-bottom: 24px;
+  border-block: 1px solid #b6c0ad;
+  border-inline-start: 3px solid var(--green);
+  background: #e4eadc;
+}
+.moku-journal-focus-copy { display: flex; align-items: center; gap: 13px; min-width: 0; }
+.moku-journal-focus h2 { font: 500 clamp(24px, 3vw, 34px)/1.05 var(--display); letter-spacing: -.035em; }
+.moku-journal-focus p { margin-top: 4px; color: var(--muted); font-size: 14px; }
+.moku-journal-focus svg { color: var(--green); }
+.moku-journal-focus > a svg { color: inherit; }
+.moku-journal-focus > a { flex: none; }
+
+.moku-feed-grid { display: grid; gap: 16px; min-width: 0; }
+.moku-journal-notes { min-width: 0; }
+.moku-feed-flow { display: grid; gap: 16px; min-width: 0; }
+.moku-feed-compose-link { flex: none; }
+.moku-notes { display: grid; gap: 9px; min-width: 0; }
+.moku-note-edit { min-height: 44px; }
+.moku-notes-empty { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 12px; padding: 9px 14px; border-block: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 53%, transparent); color: var(--muted); font-size: 14px; }
+.moku-notes-empty a { min-height: 44px; }
+.moku-note-strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(145px, min(48%, 198px));
+  align-items: stretch;
+  gap: 9px;
+  padding: 5px 4px 10px;
+  margin: -5px -4px 0;
+  overflow: auto hidden;
+  scrollbar-color: #819278 transparent;
+  scrollbar-width: thin;
+}
+.moku-note-item { min-width: 0; min-height: 97px; padding: 11px 12px; border: 1px solid #d8d8c8; border-top: 3px solid #8a9e7d; background: #fbf7e9; }
+.moku-note-item:nth-child(even) { background: #eef1e6; }
+.moku-note-item > a { display: flex; align-items: center; gap: 7px; min-height: 29px; color: var(--green); }
+.moku-note-item > a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.moku-note-item strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.moku-note-hours { display: flex; align-items: center; gap: 5px; margin-top: 6px; color: var(--muted); font-size: 12px; font-weight: 650; }
+.moku-note-item > p { overflow-wrap: anywhere; margin-top: 5px; color: var(--ink); font-size: 13px; }
+.moku-note-form { display: grid; gap: 8px; padding: 14px; }
+.moku-note-form label { font-weight: 700; }
+.moku-note-form > p:not(.moku-error), .moku-note-form-actions small { color: var(--muted); }
+.moku-note-form-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.moku-note-form-actions .moku-inline-actions { justify-content: flex-end; }
+
+.moku-composer, .moku-post { padding: clamp(13px, 2.6vw, 24px); min-width: 0; }
+.moku-composer { display: grid; gap: 10px; border-radius: 0; border-inline-start: 3px solid var(--sage); scroll-margin: 24px; }
+.moku-composer > textarea { min-height: 68px; background-color: #fffdf7; }
+.moku-composer-actions, .moku-post-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.moku-composer-image { position: relative; width: min(100%, 370px); background: var(--paper); }
+.moku-composer-image img { width: 100%; max-height: 200px; object-fit: contain; }
+.moku-composer-image .moku-icon-button { position: absolute; top: 6px; right: 6px; background: var(--panel); }
+.moku-post { display: grid; border-radius: 0; }
+.moku-post-person { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.moku-post-person > span:last-child { display: grid; line-height: 1.24; min-width: 0; }
+.moku-post-person strong, .moku-post-person small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.moku-post-person strong { font-weight: 735; }
+.moku-post-person small, .moku-post-time { color: var(--muted); font-size: 12px; }
+.moku-post-time { flex: none; min-height: 36px; display: inline-flex; align-items: center; }
+.moku-post-time:hover { text-decoration: underline; text-underline-offset: 3px; }
+.moku-post-text { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 13px; max-width: 68ch; }
+.moku-post-image { display: grid; place-items: center; aspect-ratio: 4 / 3; max-height: 490px; margin-top: 13px; overflow: hidden; background: #e9e8db; }
+.moku-post-image img { width: 100%; height: 100%; object-fit: contain; }
+.moku-post-actions { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; margin: 11px 0 -4px; }
+.moku-post-actions > button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 44px; min-height: 44px; padding: 5px 8px; color: var(--muted); border-radius: var(--radius-sm); font-size: 13px; font-weight: 650; transition: color var(--quick) ease, background var(--quick) ease; }
+.moku-post-actions > button:not(:disabled):hover, .moku-post-actions > button[aria-expanded="true"] { background: var(--green-soft); color: var(--green); }
+.moku-post-actions > button[aria-pressed="true"] { color: var(--danger); }
+.moku-post-actions > .moku-post-delete { margin-inline-start: auto; color: var(--danger); }
+
+.moku-hours-card {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 15px;
+  padding: clamp(14px, 3vw, 23px);
+  border-block: 1px solid #bac8ad;
+  border-inline-start: 3px solid var(--green);
+  background: #e9eee0;
+  color: var(--green-strong);
+}
+.moku-hours-card > div:first-child { display: grid; min-width: 0; }
+.moku-hours-card strong { font: 445 clamp(39px, 5.1vw, 62px)/.99 var(--display); letter-spacing: -.064em; font-variant-numeric: lining-nums tabular-nums; }
+.moku-hours-card span { margin-top: 4px; font-size: 13px; }
+.moku-hours-card .moku-hours-label { display: flex; align-items: center; gap: 7px; margin: 0 0 6px; font-size: 13px; font-weight: 700; }
+.moku-hours-card p { margin-top: 5px; overflow-wrap: anywhere; }
+.moku-hours-tally { display: flex; align-items: end; gap: 3px; padding-bottom: 4px; }
+.moku-hours-tally > span { width: 4px; height: 18px; background: #607a57; }
+.moku-hours-tally > span:nth-child(even) { height: 24px; }
+
+.moku-comments { display: grid; gap: 9px; margin-top: 10px; padding-top: 11px; border-top: 1px solid var(--line); font-size: 14px; min-width: 0; }
+.moku-comments > p { color: var(--muted); }
+.moku-comments > p.moku-error { color: var(--danger); }
+.moku-comment, .moku-comment-form { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.moku-comment { align-items: flex-start; }
+.moku-comment p { min-width: 0; padding-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.moku-comment a { font-weight: 720; }
+.moku-comment-form .moku-input { flex: 1; }
+.moku-more { justify-self: center; }
+
+@media (min-width: 1180px) {
+  .moku-feed-grid { grid-template-columns: minmax(200px, 246px) minmax(0, 1fr); align-items: start; gap: 20px; }
+  .moku-journal-notes .moku-note-strip {
+    grid-auto-flow: row;
+    grid-auto-columns: minmax(0, 1fr);
+    max-height: 49vh;
+    overflow: hidden auto;
+  }
+  .moku-journal-notes .moku-notes-empty { padding-block: 11px; }
+}
+
+@media (max-width: 520px) {
+  .moku-journal-focus { flex-wrap: wrap; gap: 12px; }
+  .moku-journal-focus-copy { gap: 10px; }
+  .moku-journal-focus > a { margin-left: 33px; }
+  .moku-feed-compose-link { font-size: 12px; gap: 4px; padding-inline: 7px; }
+  .moku-feed-compose-link > svg { width: 14px; height: 14px; }
+  .moku-note-form-actions .moku-button { font-size: 13px; padding-inline: 8px; }
+}

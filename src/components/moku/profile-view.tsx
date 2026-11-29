@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -225,7 +226,7 @@ export function ProfileView({
   }
 
   return (
-    <>
+    <div className="moku-person-journal">
       {username && (
         <Link href="/discover" className="moku-back">
           <ArrowLeft size={15} /> Discover
@@ -257,7 +258,9 @@ export function ProfileView({
       ) : (
         <>
           <section className="moku-panel moku-profile-card">
-            <div className="moku-profile-banner" aria-hidden="true" />
+            <div className="moku-profile-banner" aria-hidden="true">
+              <Image src="/quiet-library/daylight.webp" alt="" fill sizes="(max-width: 760px) 94vw, 820px" />
+            </div>
             <div className="moku-profile-summary">
               <span className="moku-profile-picture">
                 <PersonAvatar person={profile} size="xl" />
@@ -287,7 +290,7 @@ export function ProfileView({
                 )
               )}
             </div>
-            <div className="moku-profile-details">
+            <div className="moku-profile-details" hidden={!profile.bio && !profile.studyTags.length}>
               {profile.bio && <p>{profile.bio}</p>}
               {profile.studyTags.length > 0 && (
                 <ul className="moku-tags" aria-label="Study tags">
@@ -361,6 +364,6 @@ export function ProfileView({
           )}
         </>
       )}
-    </>
+    </div>
   );
 }

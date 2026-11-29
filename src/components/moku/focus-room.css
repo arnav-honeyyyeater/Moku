@@ -1,0 +1,117 @@
+.moku-focus-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(238px, .4fr);
+  align-items: start;
+  gap: clamp(16px, 2vw, 28px);
+}
+
+.moku-timer-panel {
+  --room-text: #faf5e8;
+  --room-muted: #e4ddc9;
+  --room-accent: #bfcfaa;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: start;
+  align-content: start;
+  gap: clamp(14px, 2.45vw, 30px);
+  min-height: 550px;
+  min-width: 0;
+  padding: clamp(17px, 3vw, 38px);
+  overflow: hidden;
+  border-radius: 7px;
+  color: var(--room-text);
+  background: #1b2d23;
+}
+
+.moku-timer-panel::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(90deg, #17261be8 0%, #13231a9e 59%, #14211732 100%);
+  pointer-events: none;
+  transition: background-color var(--state) ease;
+}
+
+.moku-timer-panel[data-phase="paused"]::before { background-color: #27271e68; }
+.moku-timer-panel[data-phase="break"]::before { background-color: #48382356; }
+.moku-timer-panel[data-phase="break"] { --room-accent: #ebc796; }
+.moku-timer-panel[data-phase="paused"] { --room-accent: #ead4b8; }
+.moku-room-photo { position: absolute; z-index: -2; object-fit: cover; object-position: 64% 54%; }
+.moku-timer-panel :focus-visible { outline-color: #fff4d7; }
+
+.moku-timer-top { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; min-width: 0; }
+.moku-timer-top > span { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 650; }
+.moku-timer-top .moku-live { color: #e0eacd; font-size: 12px; }
+.moku-zen-toggle { display: inline-flex; align-items: center; gap: 7px; margin-left: auto; min-height: 44px; padding: 7px 11px; border: 1px solid #fff2db9a; border-radius: var(--radius-sm); background: #1a2a20b5; color: var(--room-text); font-size: 13px; white-space: nowrap; }
+.moku-zen-toggle:hover { background: #304938; }
+
+.moku-timer-dial { width: min(100%, 420px); }
+.moku-timer-dial > div:first-child { display: grid; justify-items: start; gap: 4px; }
+.moku-countdown { font: 445 clamp(82px, 11.9vw, 171px)/.87 var(--display); letter-spacing: -.07em; font-variant-numeric: lining-nums tabular-nums; margin: 0 0 9px -.052em; white-space: nowrap; text-shadow: 0 2px 20px #131b156e; }
+.moku-phase { color: var(--room-text); font-size: clamp(16px, 1.9vw, 20px); font-weight: 650; }
+.moku-block-complete { color: var(--room-muted); font-size: 14px; }
+.moku-room-progress { height: 3px; margin-top: 13px; background: #fff0ce62; border-radius: 3px; overflow: hidden; }
+.moku-room-progress > span { display: block; width: 100%; height: 100%; transform: scaleX(var(--elapsed)); transform-origin: left center; background: var(--room-accent); transition: transform var(--state) linear; }
+
+.moku-timer-form { display: grid; width: min(100%, 420px); gap: 9px; }
+.moku-timer-form > label { color: var(--room-text); font-size: 14px; font-weight: 650; }
+.moku-timer-form > label > span { margin-inline-start: 6px; color: var(--room-muted); font-weight: 425; }
+.moku-timer-form .moku-input { background: #f8f3e8; color: #222b23; border-color: #eee7d2; }
+.moku-mode-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-width: 0; }
+.moku-mode { position: relative; cursor: pointer; display: block; min-width: 0; }
+.moku-mode > span { display: grid; gap: 2px; min-height: 56px; padding: 7px 8px; place-content: center; text-align: center; border: 1px solid #fff4dc9e; border-radius: var(--radius-sm); background: #25362bba; }
+.moku-mode strong { font-weight: 710; }
+.moku-mode small { color: var(--room-muted); font-size: 11px; }
+.moku-mode input:checked + span { border-color: var(--room-accent); background: #485c46; box-shadow: inset 0 -2px var(--room-accent); }
+.moku-mode input:focus-visible + span { outline: 2px solid #fff4d7; outline-offset: 3px; }
+.moku-timer-start { background: #f4efd9; color: #1c3224; border-color: #f4efd9; }
+.moku-timer-start:not(:disabled):hover { color: #1a3022; background: #dce7c9; border-color: #dce7c9; }
+.moku-timer-form .moku-timer-start { width: 100%; margin-top: 3px; }
+.moku-timer-end { background: #24372bd1; color: var(--room-text); border-color: #fff4dc9e; }
+.moku-timer-end:not(:disabled):hover { background: #3d5041; border-color: #fff4dc; }
+.moku-timer-active { display: grid; gap: 12px; align-content: start; }
+.moku-timer-active p { max-width: 48ch; color: var(--room-text); overflow-wrap: anywhere; }
+.moku-timer-error { width: fit-content; padding: 8px 10px; color: #ffe5d7; background: #422724; border-radius: var(--radius-sm); overflow-wrap: anywhere; }
+.moku-timer-link { font-weight: 700; text-decoration: underline; }
+
+.moku-daily {
+  display: grid;
+  gap: 11px;
+  padding: clamp(17px, 2.1vw, 29px);
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  border-top: 3px solid var(--sage);
+  min-width: 0;
+}
+.moku-daily h2 { font: 490 clamp(25px, 3vw, 38px)/1.03 var(--display); letter-spacing: -.045em; }
+.moku-today-value { font: 440 clamp(42px, 5vw, 68px)/.98 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -.065em; color: var(--green); }
+.moku-daily > p { color: var(--muted); font-size: 14px; }
+.moku-daily > .moku-error { color: var(--danger); }
+.moku-daily-form { margin-top: 7px; padding-top: 13px; border-top: 1px solid var(--line); }
+.moku-daily-form .moku-muted { font-size: 12px; font-weight: 420; }
+.moku-daily-form > button, .moku-daily-form .moku-subtle-link { max-width: 100%; }
+
+.moku-shell:has(.moku-focus-page[data-zen]) .moku-sidebar,
+.moku-shell:has(.moku-focus-page[data-zen]) .moku-mobile-head,
+.moku-shell:has(.moku-focus-page[data-zen]) .moku-mobile-nav,
+.moku-focus-page[data-zen] > .moku-page-head,
+.moku-focus-page[data-zen] .moku-daily { display: none; }
+.moku-shell:has(.moku-focus-page[data-zen]) .moku-app-body { margin: 0; background: #1b2d23; }
+.moku-shell:has(.moku-focus-page[data-zen]) .moku-content { width: 100%; padding: 0; }
+.moku-focus-page[data-zen] .moku-focus-grid { grid-template-columns: minmax(0, 1fr); }
+.moku-focus-page[data-zen] .moku-timer-panel { min-height: 100svh; border-radius: 0; padding: clamp(22px, 6vw, 88px); align-content: center; }
+.moku-focus-page[data-zen] .moku-timer-top { position: absolute; top: clamp(12px, 3vw, 38px); left: clamp(20px, 6vw, 88px); right: clamp(20px, 6vw, 88px); }
+.moku-focus-page[data-zen] .moku-timer-dial { margin-top: 30px; }
+
+@media (max-width: 960px) {
+  .moku-focus-grid { grid-template-columns: minmax(0, 1fr); }
+  .moku-timer-panel { min-height: 480px; }
+}
+
+@media (max-width: 480px) {
+  .moku-timer-panel { min-height: 435px; }
+  .moku-countdown { font-size: clamp(69px, 20vw, 93px); }
+  .moku-timer-panel::before { background-image: linear-gradient(90deg, #17261bea 0%, #16261bbb 59%, #15211780 100%); }
+  .moku-room-photo { object-position: 67% 50%; }
+}

@@ -206,23 +206,37 @@ export function FeedView({ viewerId }: { viewerId?: string }) {
   }
 
   return (
-    <>
+    <div className="moku-journal">
       <header className="moku-page-head">
         <div>
-          <h1>Study feed</h1>
-          <p>See what everyone’s working on.</p>
+          <h1>Study journal</h1>
+          <p>Notes, focus blocks, and work in progress.</p>
         </div>
         <button
           className="moku-button moku-feed-compose-link"
           type="button"
           onClick={() => document.getElementById("moku-post-text")?.focus()}
         >
-          <Plus size={18} /> New post
+          <Plus size={18} aria-hidden="true" /> New post
         </button>
       </header>
+      <section className="moku-journal-focus" aria-labelledby="journal-focus-title">
+        <div className="moku-journal-focus-copy">
+          <Timer size={23} aria-hidden="true" />
+          <div>
+            <h2 id="journal-focus-title">Make time to focus.</h2>
+            <p>Start a block or return to your timer.</p>
+          </div>
+        </div>
+        <Link className="moku-button moku-button--primary" href="/focus">
+          Open Focus <ArrowRight size={17} aria-hidden="true" />
+        </Link>
+      </section>
       <div className="moku-feed-grid">
-        <div className="moku-feed-flow">
+        <div className="moku-journal-notes">
           <NotesRow />
+        </div>
+        <div className="moku-feed-flow">
           <Composer
             onPost={(post) => {
               setItems((previous) => [
@@ -256,7 +270,7 @@ export function FeedView({ viewerId }: { viewerId?: string }) {
             </div>
           )}
           {!items && !error && (
-            <p className="moku-empty" role="status">
+            <p className="moku-route-loading" role="status">
               Loading the feed…
             </p>
           )}
@@ -298,20 +312,8 @@ export function FeedView({ viewerId }: { viewerId?: string }) {
             </button>
           )}
         </div>
-        <aside className="moku-feed-rail">
-          <Link className="moku-rail-card" href="/focus">
-            <span className="moku-rail-icon">
-              <Timer size={21} />
-            </span>
-            <strong>Make time to focus.</strong>
-            <span>Pick a 25- or 50-minute session.</span>
-            <span className="moku-rail-action">
-              Open Focus <ArrowRight size={16} />
-            </span>
-          </Link>
-        </aside>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -502,8 +504,8 @@ function PostCard({
       </header>
       {post.kind === "study_card" ? (
         <div className="moku-hours-card">
-          <Timer size={24} />
           <div>
+            <span className="moku-hours-label"><Timer size={16} aria-hidden="true" /> Focus log</span>
             <strong>{studyDuration(post.studySeconds ?? 0)}</strong>
             <span>
               Focused
@@ -514,6 +516,11 @@ function PostCard({
             </span>
             {post.studyLabel && <p>{post.studyLabel}</p>}
           </div>
+          {!!post.studySessionCount && (
+            <div className="moku-hours-tally" aria-hidden="true">
+              {Array.from({ length: Math.min(8, post.studySessionCount) }, (_, index) => <span key={index} />)}
+            </div>
+          )}
         </div>
       ) : (
         <>

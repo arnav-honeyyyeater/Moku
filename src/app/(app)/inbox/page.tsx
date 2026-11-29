@@ -13,10 +13,15 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
   const recipient = typeof to === 'string' && /^[a-z0-9_]{3,24}$/.test(to) ? to : undefined;
 
   return (
-    <>
-      <header className="moku-page-head"><h1>Inbox</h1></header>
-      <NotesRow />
+    <div className="moku-inbox-page">
+      <header className="moku-page-head">
+        <div>
+          <h1>Inbox</h1>
+          <p>Encrypted conversations with people in your study space.</p>
+        </div>
+      </header>
       <Inbox key={user.id} accountId={user.id} recipient={recipient} />
-    </>
+      <div className="moku-inbox-notes"><NotesRow /></div>
+    </div>
   );
 }

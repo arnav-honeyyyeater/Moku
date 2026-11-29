@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Brand } from "@/components/moku/brand";
 
 export const metadata: Metadata = { title: "Privacy" };
 
 export default function PrivacyPage() {
   return (
-    <main className="moku-page" style={{ maxWidth: "40rem", margin: "0 auto", padding: "4rem 1.5rem" }}>
-      <Link href="/" className="moku-button">Back to Moku</Link>
-      <h1 style={{ fontSize: "2rem", fontWeight: 600, margin: "1.5rem 0 1rem" }}>Privacy</h1>
-      <div style={{ display: "grid", gap: "1rem", lineHeight: 1.65 }}>
+    <main className="moku-utility">
+      <header><Brand /><Link href="/" className="moku-subtle-link">Back to Moku</Link></header>
+      <h1>Privacy</h1>
+      <article aria-label="How Moku uses your data">
         <p>Your profile, posts, Notes, and running focus countdown are visible to signed-in Moku members. Your email address is used for account access.</p>
         <p>Moku uses a session cookie to keep you signed in. When the Inbox is available, messages are encrypted on your device and Moku stores ciphertext and delivery information.</p>
         <p>
@@ -16,7 +17,7 @@ export default function PrivacyPage() {
           {" "}
           <a className="underline" href="https://www.cloudflare.com/en-gb/turnstile-privacy-policy/">Read the Cloudflare Turnstile Privacy Addendum</a>.
         </p>
-      </div>
+      </article>
     </main>
   );
 }

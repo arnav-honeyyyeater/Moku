@@ -8,9 +8,12 @@ import {
   type FormEvent,
 } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   ArrowRight,
   Clock3,
+  Maximize2,
+  Minimize2,
   Pause,
   Play,
   Radio,
@@ -27,6 +30,7 @@ import {
 } from "./client";
 import { useMokuRealtime } from "./realtime";
 import type { Post, StudyMode, StudyState } from "./types";
+import "./focus-room.css";
 
 const modes = [
   { value: "25/5", focus: 25, break: 5 },
@@ -56,6 +60,7 @@ export function FocusView({ userId }: { userId?: string }) {
   const [cardPending, setCardPending] = useState(false);
   const [shared, setShared] = useState<Post>();
   const [clock, setClock] = useState({ local: 0, offset: 0 });
+  const [zen, setZen] = useState(false);
   const operation = useRef(0);
   const reading = useRef<AbortController | null>(null);
   const writing = useRef(false);
@@ -139,6 +144,17 @@ export function FocusView({ userId }: { userId?: string }) {
     session && !paused && session.phase === "focus" && delta > 0,
   );
   const published = shared?.istDate === state?.istDate ? shared : undefined;
+  const phase = !state ? "loading" : paused ? "paused" : session?.phase ?? "ready";
+  const elapsed = Math.min(1, Math.max(0, (totalMs - remainingMs) / totalMs));
+
+  useEffect(() => {
+    if (!zen) return;
+    function exitOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape" && !event.defaultPrevented) setZen(false);
+    }
+    window.addEventListener("keydown", exitOnEscape);
+    return () => window.removeEventListener("keydown", exitOnEscape);
+  }, [zen]);
 
   useEffect(() => {
     if (!deadline) return;
@@ -232,15 +248,23 @@ export function FocusView({ userId }: { userId?: string }) {
   }
 
   return (
-    <>
+    <div className="moku-focus-page" data-zen={zen || undefined}>
       <header className="moku-page-head">
         <div>
-          <h1>Focus</h1>
-          <p>Make space for one thing at a time.</p>
+          <h1>Focus room</h1>
+          <p>Set aside time for one thing.</p>
         </div>
       </header>
       <div className="moku-focus-grid">
-        <section className="moku-timer-panel" aria-label="Focus timer">
+        <section className="moku-timer-panel" aria-label="Focus timer" data-phase={phase}>
+          <Image
+            src="/quiet-library/evening.webp"
+            alt=""
+            fill
+            priority
+            sizes={zen ? "100vw" : "(max-width: 850px) 100vw, 64vw"}
+            className="moku-room-photo"
+          />
           <div className="moku-timer-top">
             <span>
               <Clock3 size={17} />{" "}
@@ -251,14 +275,19 @@ export function FocusView({ userId }: { userId?: string }) {
                 <Radio size={14} /> Live
               </span>
             )}
+            <button
+              type="button"
+              className="moku-zen-toggle"
+              aria-pressed={zen}
+              onClick={() => setZen(!zen)}
+            >
+              {zen ? <Minimize2 size={16} aria-hidden="true" /> : <Maximize2 size={16} aria-hidden="true" />}
+              {zen ? "Exit Zen" : "Zen mode"}
+            </button>
           </div>
           <div
             className="moku-timer-dial"
-            style={
-              {
-                "--elapsed": `${Math.min(100, Math.max(0, ((totalMs - remainingMs) / totalMs) * 100))}%`,
-              } as React.CSSProperties
-            }
+            style={{ "--elapsed": elapsed } as React.CSSProperties}
           >
             <div>
               <span
@@ -269,7 +298,7 @@ export function FocusView({ userId }: { userId?: string }) {
               >
                 {countdown(remainingMs)}
               </span>
-              <span className="moku-phase">
+              <span className="moku-phase" role="status">
                 {!state
                   ? "Loading timer"
                   : paused
@@ -280,7 +309,9 @@ export function FocusView({ userId }: { userId?: string }) {
                         ? "Focus time"
                         : "Ready to focus"}
               </span>
+              {session?.phase === "break" && !paused && <span className="moku-block-complete">Focus block complete</span>}
             </div>
+            <div className="moku-room-progress" aria-hidden="true"><span /></div>
           </div>
           {error && (
             <div className="moku-timer-error" role="alert">
@@ -305,7 +336,7 @@ export function FocusView({ userId }: { userId?: string }) {
                   disabled={pending}
                   onClick={() => control(paused ? "resume" : "pause")}
                 >
-                  {paused ? <Play size={18} /> : <Pause size={18} />}{" "}
+                  {paused ? <Play size={18} aria-hidden="true" /> : <Pause size={18} aria-hidden="true" />}{" "}
                   {paused ? "Resume" : "Pause"}
                 </button>
                 <button
@@ -314,7 +345,7 @@ export function FocusView({ userId }: { userId?: string }) {
                   disabled={pending}
                   onClick={() => control("end")}
                 >
-                  <Square size={15} /> End session
+                  <Square size={15} aria-hidden="true" /> End session
                 </button>
               </div>
             </div>
@@ -339,7 +370,7 @@ export function FocusView({ userId }: { userId?: string }) {
                       <strong>
                         {choice.focus} / {choice.break}
                       </strong>
-                      <small>Focus / break</small>
+                      <small>min focus / break</small>
                     </span>
                   </label>
                 ))}
@@ -383,7 +414,7 @@ export function FocusView({ userId }: { userId?: string }) {
           )}
           <form className="moku-form moku-daily-form" onSubmit={share}>
             <label>
-              Card label <span className="moku-muted">Optional</span>
+              <span>Card label <small className="moku-muted">Optional</small></span>
               <input
                 className="moku-input"
                 value={cardLabel}
@@ -422,6 +453,6 @@ export function FocusView({ userId }: { userId?: string }) {
           )}
         </section>
       </div>
-    </>
+    </div>
   );
 }

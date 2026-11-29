@@ -37,9 +37,16 @@ export function AppShell({
   inboxEnabled: boolean;
 }) {
   const path = usePathname();
+  const segment = path.split("/", 2)[1];
+  const section = segment === "posts" ? "/feed" : segment === "u" ? "/discover" : `/${segment}`;
   const visible = destinations.filter(
     (destination) => destination.href !== "/inbox" || inboxEnabled,
   );
+
+  function current(href: string) {
+    if (path === href) return "page";
+    if (section === href) return "location";
+  }
 
   return (
     <div className="moku-shell">
@@ -53,11 +60,7 @@ export function AppShell({
             <Link
               href={href}
               key={href}
-              aria-current={
-                path === href || path.startsWith(`${href}/`)
-                  ? "page"
-                  : undefined
-              }
+              aria-current={current(href)}
             >
               <Icon size={20} aria-hidden="true" />
               {label}
@@ -88,9 +91,7 @@ export function AppShell({
           <Link
             href={href}
             key={href}
-            aria-current={
-              path === href || path.startsWith(`${href}/`) ? "page" : undefined
-            }
+            aria-current={current(href)}
           >
             <Icon size={21} aria-hidden="true" />
             <span>{mobile}</span>

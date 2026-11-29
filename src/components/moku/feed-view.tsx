@@ -42,6 +42,7 @@ function Composer({ onPost }: { onPost: (post: Post) => void }) {
   const [preview, setPreview] = useState<string>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [posted, setPosted] = useState(false);
 
   useEffect(() => {
     if (!image) return;
@@ -55,6 +56,7 @@ function Composer({ onPost }: { onPost: (post: Post) => void }) {
     if (pending || (!text.trim() && !image)) return;
     setPending(true);
     setError("");
+    setPosted(false);
     try {
       let init = json("POST", { text: text.trim() });
       if (image) {
@@ -68,6 +70,7 @@ function Composer({ onPost }: { onPost: (post: Post) => void }) {
       setText("");
       setImage(undefined);
       setPreview(undefined);
+      setPosted(true);
     } catch (error) {
       setError(errorText(error));
     } finally {
@@ -90,9 +93,10 @@ function Composer({ onPost }: { onPost: (post: Post) => void }) {
         className="moku-input"
         id="moku-post-text"
         value={text}
-        onChange={(event) =>
-          setText([...event.target.value].slice(0, 1000).join(""))
-        }
+        onChange={(event) => {
+          setText([...event.target.value].slice(0, 1000).join(""));
+          setPosted(false);
+        }}
         placeholder="What are you working on?"
         disabled={pending}
       />
@@ -136,6 +140,7 @@ function Composer({ onPost }: { onPost: (post: Post) => void }) {
               const file = event.target.files?.[0];
               event.target.value = "";
               if (file) {
+                setPosted(false);
                 const issue = imageError(file);
                 setError(issue ?? "");
                 if (!issue) setImage(file);
@@ -151,6 +156,7 @@ function Composer({ onPost }: { onPost: (post: Post) => void }) {
           {pending ? "Posting…" : "Post"} <ArrowRight size={17} />
         </button>
       </div>
+      <p className="moku-status moku-composer-feedback" role="status">{posted ? "Post shared." : ""}</p>
     </form>
   );
 }
@@ -160,7 +166,6 @@ export function FeedView({ viewerId }: { viewerId?: string }) {
   const [nextCursor, setNextCursor] = useState<string | null>();
   const [retry, setRetry] = useState(0);
   const [error, setError] = useState("");
-  const [status, setStatus] = useState("");
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
@@ -207,11 +212,9 @@ export function FeedView({ viewerId }: { viewerId?: string }) {
 
   return (
     <div className="moku-journal">
-      <header className="moku-page-head">
-        <div>
-          <h1>Study journal</h1>
-          <p>Notes, focus blocks, and work in progress.</p>
-        </div>
+      <header className="moku-page-head moku-journal-head">
+        <h1>Study journal</h1>
+        <p>Notes, focus blocks, and work in progress.</p>
         <button
           className="moku-button moku-feed-compose-link"
           type="button"
@@ -243,14 +246,8 @@ export function FeedView({ viewerId }: { viewerId?: string }) {
                 post,
                 ...(previous ?? []).filter(({ id }) => id !== post.id),
               ]);
-              setStatus("Post shared.");
             }}
           />
-          {status && (
-            <p className="sr-only" role="status">
-              {status}
-            </p>
-          )}
           {error && (
             <div className="moku-empty">
               <p className="moku-error" role="alert">

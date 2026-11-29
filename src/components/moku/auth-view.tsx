@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, MailCheck } from "lucide-react";
+import { EMAIL_OTP_MAX_LENGTH, EMAIL_OTP_PATTERN } from "@/lib/moku/email-otp";
 import { AuthFrame } from "./auth-frame";
 import { Captcha, captchaSiteKey } from "./captcha";
-import { errorText, json, request } from "./client";
+import { ApiError, errorText, json, request } from "./client";
 
 export type AuthMode =
   "login" | "signup" | "confirm" | "forgot" | "reset" | "resend";
@@ -18,13 +19,13 @@ const content = {
     action: "Sign in",
   },
   signup: {
-    title: "Find your focus.",
-    description: "Create an account to study with Moku.",
-    action: "Create account",
+    title: "Create your account.",
+    description: "We’ll email you a code to verify your address.",
+    action: "Send verification code",
   },
   confirm: {
     title: "Verify your email.",
-    description: "Confirm your address to open your Moku account.",
+    description: "Enter the code from Moku’s email. Check your spam folder if it’s missing.",
     action: "Verify email",
   },
   forgot: {
@@ -38,9 +39,9 @@ const content = {
     action: "Save password",
   },
   resend: {
-    title: "Get a new link.",
-    description: "Enter the email address you signed up with.",
-    action: "Resend verification",
+    title: "Get a new code.",
+    description: "Use the email address you signed up with.",
+    action: "Send new code",
   },
 };
 
@@ -54,54 +55,100 @@ export function AuthView({
   signupsOpen: boolean;
 }) {
   const router = useRouter();
+  const [step, setStep] = useState(mode);
+  const [confirmationHash, setConfirmationHash] = useState(mode === "confirm" ? tokenHash : undefined);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPasswordText, setShowPasswordText] = useState(false);
   const [code, setCode] = useState("");
   const [captchaToken, setCaptchaToken] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [pending, setPending] = useState(false);
-  const [complete, setComplete] = useState(false);
-  const [error, setError] = useState("");
-  const needCaptcha = ["login", "signup", "forgot", "resend"].includes(mode);
-  const showEmail = needCaptcha || (mode === "confirm" && !tokenHash);
-  const showPassword =
-    mode === "login" || mode === "signup" || (mode === "reset" && !!tokenHash);
-  const { title, description, action } = content[mode];
-  const closed = !signupsOpen && (mode === "signup" || mode === "resend");
+  const [recoveryRequested, setRecoveryRequested] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [failure, setFailure] = useState<{ message: string; code?: string }>();
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const codeRef = useRef<HTMLInputElement>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  const focusTitle = useRef(false);
+  const needCaptcha = ["login", "signup", "forgot", "resend"].includes(step);
+  const showCode = step === "confirm" && !confirmationHash;
+  const showEmail = needCaptcha || showCode;
+  const showPassword = step === "login" || step === "signup" || (step === "reset" && !!tokenHash);
+  const passwordHint = step === "signup";
+  const passwordInvalid = failure?.code === "INVALID_CREDENTIALS" || failure?.code === "WEAK_PASSWORD";
+  const codeInvalid = showCode && failure?.code === "INVALID_CONFIRMATION";
+  const { title, description, action } = content[step];
+  const closed = !signupsOpen && (step === "signup" || step === "resend");
+
+  useEffect(() => {
+    if (!focusTitle.current) return;
+    focusTitle.current = false;
+    titleRef.current?.focus();
+  }, [step, recoveryRequested]);
+
+  useEffect(() => {
+    if (!failure) return;
+    const field = codeInvalid ? codeRef.current : passwordInvalid ? passwordRef.current : null;
+    if (field) {
+      field.focus();
+      field.select();
+    } else {
+      errorRef.current?.focus();
+    }
+  }, [failure, codeInvalid, passwordInvalid]);
+
+  function showStep(next: AuthMode, message = "") {
+    focusTitle.current = true;
+    setStep(next);
+    setConfirmationHash(undefined);
+    setPassword("");
+    setShowPasswordText(false);
+    setCode("");
+    setCaptchaToken("");
+    setFailure(undefined);
+    setNotice(message);
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending || (needCaptcha && captchaSiteKey && !captchaToken)) return;
     setPending(true);
-    setError("");
+    setFailure(undefined);
+    setNotice("");
+    let navigating = false;
     try {
       const trimmed = email.trim();
       const captcha = captchaToken ? { captchaToken } : {};
       const body = {
         login: { email: trimmed, password, ...captcha },
         signup: { email: trimmed, password, ...captcha },
-        confirm: tokenHash
-          ? { tokenHash }
-          : { email: trimmed, code: code.trim() },
+        confirm: showCode ? { email: trimmed, code } : { tokenHash: confirmationHash },
         forgot: { email: trimmed, ...captcha },
         reset: { tokenHash, password },
         resend: { email: trimmed, ...captcha },
-      }[mode];
-      await request(`/api/auth/${mode}`, json("POST", body));
-      if (mode === "signup" || mode === "forgot" || mode === "resend") {
-        setComplete(true);
+      }[step];
+      await request(`/api/auth/${step}`, json("POST", body));
+      if (step === "signup" || step === "resend") {
+        setEmail(trimmed);
+        showStep("confirm", step === "resend" ? "If this email is awaiting verification, a new code is on its way." : "");
+      } else if (step === "forgot") {
+        focusTitle.current = true;
+        setRecoveryRequested(true);
       } else {
+        navigating = true;
         router.replace("/feed");
         router.refresh();
       }
     } catch (error) {
-      setError(errorText(error));
+      setFailure({ message: errorText(error), code: error instanceof ApiError ? error.code : undefined });
       if (needCaptcha) {
         setCaptchaToken("");
         setAttempt((count) => count + 1);
       }
     } finally {
-      setPending(false);
+      if (!navigating) setPending(false);
     }
   }
 
@@ -119,34 +166,25 @@ export function AuthView({
               Sign in <ArrowRight size={17} />
             </Link>
           </>
-        ) : complete ? (
+        ) : recoveryRequested ? (
           <>
             <span className="moku-auth-symbol">
-              <MailCheck size={27} />
+              <MailCheck size={27} aria-hidden="true" />
             </span>
-            <h1 id="auth-title">Check your inbox.</h1>
+            <h1 id="auth-title" ref={titleRef} tabIndex={-1}>Check your inbox.</h1>
             <p role="status">
-              {mode === "forgot"
-                ? "If an account matches that email, we’ll send a password reset link."
-                : "Open your verification email to finish creating your account."}
+              If an account matches that email, we’ll send a password reset link.
             </p>
-            {mode !== "forgot" && (
-              <Link
-                className="moku-button moku-button--primary"
-                href="/auth/confirm"
-              >
-                Enter a verification code <ArrowRight size={17} />
-              </Link>
-            )}
             <Link className="moku-subtle-link" href="/auth/login">
               Back to sign in
             </Link>
           </>
         ) : (
           <>
-            <h1 id="auth-title">{title}</h1>
-            <p>{description}</p>
-            {mode === "reset" && !tokenHash ? (
+            <h1 id="auth-title" ref={titleRef} tabIndex={-1}>{title}</h1>
+            <p>{step === "confirm" && !showCode ? "Confirm this email to finish creating your account." : description}</p>
+            {notice && <p className="moku-status" role="status">{notice}</p>}
+            {step === "reset" && !tokenHash ? (
               <Link
                 className="moku-button moku-button--primary"
                 href="/auth/forgot"
@@ -154,7 +192,7 @@ export function AuthView({
                 Request a reset link <ArrowRight size={17} />
               </Link>
             ) : (
-              <form onSubmit={submit} className="moku-form">
+              <form onSubmit={submit} className="moku-form" aria-busy={pending}>
                 {showEmail && (
                   <label>
                     Email address
@@ -164,30 +202,51 @@ export function AuthView({
                       name="email"
                       autoComplete="email"
                       value={email}
-                      onChange={(event) => setEmail(event.target.value)}
+                      onChange={(event) => {
+                        setEmail(event.target.value);
+                        if (passwordInvalid || codeInvalid) setFailure(undefined);
+                      }}
+                      readOnly={pending}
                       required
                     />
                   </label>
                 )}
                 {showPassword && (
-                  <label>
-                    {mode === "reset" ? "New password" : "Password"}
-                    <input
-                      className="moku-input"
-                      type="password"
-                      name="password"
-                      autoComplete={
-                        mode === "login" ? "current-password" : "new-password"
-                      }
-                      minLength={mode === "login" ? undefined : 8}
-                      maxLength={72}
-                      value={password}
-                      onChange={(event) => setPassword(event.target.value)}
-                      required
-                    />
-                  </label>
+                  <div className="moku-auth-field">
+                    <label htmlFor="moku-auth-password">{step === "reset" ? "New password" : "Password"}</label>
+                    <div className="moku-password-field">
+                      <input
+                        className="moku-input"
+                        id="moku-auth-password"
+                        type={showPasswordText ? "text" : "password"}
+                        name="password"
+                        autoComplete={step === "login" ? "current-password" : "new-password"}
+                        minLength={step === "login" ? undefined : 8}
+                        maxLength={72}
+                        value={password}
+                        ref={passwordRef}
+                        onChange={(event) => {
+                          setPassword(event.target.value);
+                          if (passwordInvalid) setFailure(undefined);
+                        }}
+                        aria-invalid={passwordInvalid || undefined}
+                        aria-describedby={[passwordHint && "auth-password-hint", passwordInvalid && "auth-error"].filter(Boolean).join(" ") || undefined}
+                        readOnly={pending}
+                        required
+                      />
+                      <button
+                        className="moku-password-toggle"
+                        type="button"
+                        aria-controls="moku-auth-password"
+                        onClick={() => setShowPasswordText((show) => !show)}
+                      >
+                        {showPasswordText ? "Hide" : "Show"}<span className="sr-only"> password</span>
+                      </button>
+                    </div>
+                    {passwordHint && <p className="moku-field-hint" id="auth-password-hint">Use at least 8 characters.</p>}
+                  </div>
                 )}
-                {mode === "confirm" && !tokenHash && (
+                {showCode && (
                   <label>
                     Verification code
                     <input
@@ -196,25 +255,39 @@ export function AuthView({
                       inputMode="numeric"
                       autoComplete="one-time-code"
                       name="code"
-                      maxLength={6}
-                      pattern="[0-9]{6}"
+                      pattern={EMAIL_OTP_PATTERN}
+                      title="Enter the full verification code from your email."
                       value={code}
-                      onChange={(event) => setCode(event.target.value)}
+                      ref={codeRef}
+                      onChange={(event) => {
+                        setCode(event.target.value.replace(/[^0-9]/g, "").slice(0, EMAIL_OTP_MAX_LENGTH));
+                        if (codeInvalid) setFailure(undefined);
+                      }}
+                      aria-invalid={codeInvalid || undefined}
+                      aria-describedby={codeInvalid ? "auth-error" : undefined}
+                      readOnly={pending}
                       required
                     />
                   </label>
                 )}
-                {mode === "login" && (
-                  <Link className="moku-subtle-link" href="/auth/forgot">
-                    Forgot your password?
-                  </Link>
+                {step === "login" && (
+                  <div className="moku-auth-help">
+                    <Link className="moku-subtle-link" href="/auth/forgot">
+                      Forgot your password?
+                    </Link>
+                    {(signupsOpen || failure?.code === "EMAIL_UNVERIFIED") && (
+                      <button type="button" className="moku-subtle-link" disabled={pending} onClick={() => showStep("confirm")}>
+                        Verify email
+                      </button>
+                    )}
+                  </div>
                 )}
                 {needCaptcha && (
-                  <Captcha attempt={attempt} onToken={setCaptchaToken} />
+                  <Captcha key={`${step}-${attempt}`} onToken={setCaptchaToken} />
                 )}
-                {error && (
-                  <p className="moku-error" role="alert">
-                    {error}
+                {failure && (
+                  <p className="moku-error" role="alert" id="auth-error" ref={errorRef} tabIndex={-1}>
+                    {failure.message}
                   </p>
                 )}
                 <button
@@ -230,22 +303,35 @@ export function AuthView({
                 </button>
               </form>
             )}
-            {mode === "login" ? (
-              signupsOpen && (
-                <div className="moku-auth-links">
-                  <Link href="/auth/signup">Create an account</Link>
-                  <Link href="/auth/confirm">Verify your email</Link>
-                </div>
-              )
+            {step === "login" ? (
+              <div className="moku-auth-registration">
+                {signupsOpen ? (
+                  <>
+                    <span>New to Moku?</span>
+                    <Link className="moku-subtle-link" href="/auth/signup">Create an account <ArrowRight size={15} aria-hidden="true" /></Link>
+                  </>
+                ) : <span>Registration is currently closed.</span>}
+              </div>
             ) : (
               <div className="moku-auth-links">
-                <Link className="moku-subtle-link" href="/auth/login">
-                  <ArrowLeft size={15} /> Back to sign in
-                </Link>
-                {mode === "confirm" && signupsOpen && (
-                  <Link className="moku-subtle-link" href="/auth/resend">
-                    Resend verification
+                {mode === "login" ? (
+                  <button type="button" className="moku-subtle-link" disabled={pending} onClick={() => showStep("login")}>
+                    <ArrowLeft size={15} aria-hidden="true" /> Back to sign in
+                  </button>
+                ) : (
+                  <Link className="moku-subtle-link" href="/auth/login">
+                    <ArrowLeft size={15} aria-hidden="true" /> Back to sign in
                   </Link>
+                )}
+                {step === "confirm" && signupsOpen && (
+                  <button type="button" className="moku-subtle-link" disabled={pending} onClick={() => showStep("resend")}>
+                    Request a new code
+                  </button>
+                )}
+                {(step === "signup" || step === "resend") && (
+                  <button type="button" className="moku-subtle-link" disabled={pending} onClick={() => showStep("confirm")}>
+                    I already have a code
+                  </button>
                 )}
               </div>
             )}

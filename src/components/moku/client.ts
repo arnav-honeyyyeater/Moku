@@ -2,6 +2,7 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public readonly status: number,
+    public readonly code?: string,
   ) {
     super(message);
   }
@@ -21,6 +22,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
         ? message
         : "Something went wrong. Please try again.",
       response.status,
+      typeof payload?.error?.code === "string" ? payload.error.code : undefined,
     );
   }
   return payload as T;

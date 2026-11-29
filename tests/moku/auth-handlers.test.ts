@@ -311,24 +311,26 @@ describe("auth-handlers", () => {
   });
 
   describe("confirm, forgot, reset, resend, logout, realtimeToken", () => {
-    it("confirms via tokenHash or 6-digit OTP and rejects invalid confirmation", async () => {
+    it("confirms via tokenHash or configured email OTP lengths and rejects invalid confirmation", async () => {
       const okToken = await confirm(
         makeRequest("/api/auth/confirm", { json: { tokenHash: "hash-123" } }),
       );
       expect(okToken.status).toBe(200);
       expect(limitMock).toHaveBeenCalledWith(expect.any(Request), "auth", undefined);
 
-      const okCode = await confirm(
-        makeRequest("/api/auth/confirm", {
-          json: { email: "user@moku.test", code: "123456" },
-        }),
+      for (const code of ["123456", "01234567", "0123456789"]) {
+        const okCode = await confirm(
+          makeRequest("/api/auth/confirm", { json: { email: "user@moku.test", code } }),
+        );
+        expect(okCode.status).toBe(200);
+        expect(limitMock).toHaveBeenCalledWith(expect.any(Request), "auth", "user@moku.test");
+        expect(mockAuth.auth.verifyOtp).toHaveBeenLastCalledWith({ type: "email", token: code, email: "user@moku.test" });
+      }
+
+      const overlongCode = await confirm(
+        makeRequest("/api/auth/confirm", { json: { email: "user@moku.test", code: "01234567890" } }),
       );
-      expect(okCode.status).toBe(200);
-      expect(limitMock).toHaveBeenCalledWith(
-        expect.any(Request),
-        "auth",
-        "user@moku.test",
-      );
+      expect((await overlongCode.json()).error.code).toBe("INVALID_INPUT");
 
       mockAuth.auth.verifyOtp.mockResolvedValueOnce({
         data: { user: null as never, session: null as never },

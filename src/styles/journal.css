@@ -1,4 +1,12 @@
 .moku-journal { max-width: 900px; margin-inline: auto; }
+.moku-journal-head {
+  display: grid;
+  grid-template: "title action" auto "description action" auto / minmax(0, 1fr) auto;
+  gap: 8px 16px;
+}
+.moku-journal-head > h1 { grid-area: title; }
+.moku-journal-head > p { grid-area: description; margin-top: 0; align-self: center; }
+.moku-journal-head > button { grid-area: action; }
 .moku-journal-focus {
   display: flex;
   align-items: center;
@@ -47,12 +55,14 @@
 .moku-note-form { display: grid; gap: 8px; padding: 14px; }
 .moku-note-form label { font-weight: 700; }
 .moku-note-form > p:not(.moku-error), .moku-note-form-actions small { color: var(--muted); }
-.moku-note-form-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.moku-note-form-actions .moku-inline-actions { justify-content: flex-end; }
+.moku-note-form-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; }
+.moku-note-form-actions .moku-inline-actions { justify-content: flex-end; margin-inline-start: auto; gap: 8px 12px; }
+.moku-note-form-actions .moku-subtle-link { min-height: 44px; }
 
 .moku-composer, .moku-post { padding: clamp(13px, 2.6vw, 24px); min-width: 0; }
 .moku-composer { display: grid; gap: 10px; border-radius: 0; border-inline-start: 3px solid var(--sage); scroll-margin: 24px; }
 .moku-composer > textarea { min-height: 68px; background-color: #fffdf7; }
+.moku-composer-feedback:empty { position: absolute; }
 .moku-composer-actions, .moku-post-header {
   display: flex;
   align-items: center;
@@ -120,6 +130,11 @@
     overflow: hidden auto;
   }
   .moku-journal-notes .moku-notes-empty { padding-block: 11px; }
+}
+
+@media (max-width: 760px) {
+  .moku-journal-head { grid-template-areas: "title title" "description action"; gap: 8px; }
+  .moku-note-form { scroll-margin-block: 12px calc(72px + env(safe-area-inset-bottom)); }
 }
 
 @media (max-width: 520px) {

@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ArrowRight, Clock3, NotebookPen, Plus } from "lucide-react";
+import { ArrowRight, Clock3, NotebookPen, Pencil, Plus } from "lucide-react";
 import { errorText, json, request, studyDuration } from "./client";
 import { PersonAvatar } from "./person-avatar";
 import { useAppProfile } from "./app-shell";
@@ -19,6 +19,9 @@ export function NotesRow() {
   const [pending, setPending] = useState(false);
   const [reload, setReload] = useState(0);
   const [now, setNow] = useState(0);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const restoreFocus = useRef(false);
   const visible = notes?.filter(
     ({ expiresAt }) => !expiresAt || Date.parse(expiresAt) > now,
   );
@@ -28,6 +31,16 @@ export function NotesRow() {
       expiresAt ? [Date.parse(expiresAt)] : [],
     ),
   );
+
+  useEffect(() => {
+    if (open) {
+      form.current?.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    if (!restoreFocus.current) return;
+    restoreFocus.current = false;
+    trigger.current?.focus();
+  }, [open]);
 
   useEffect(() => {
     if (!Number.isFinite(nextExpiry)) return;
@@ -75,6 +88,11 @@ export function NotesRow() {
     };
   }, [reload]);
 
+  function closeEditor() {
+    restoreFocus.current = true;
+    setOpen(false);
+  }
+
   async function edit(method: "PUT" | "DELETE") {
     if (pending) return;
     setPending(true);
@@ -102,7 +120,7 @@ export function NotesRow() {
           }),
         );
       }
-      setOpen(false);
+      closeEditor();
       setStatus(method === "PUT" ? "Note saved." : "Note removed.");
       setReload((value) => value + 1);
     } catch (error) {
@@ -129,23 +147,30 @@ export function NotesRow() {
           className="moku-subtle-link moku-note-edit"
           aria-expanded={open}
           aria-controls={open ? "moku-note-form" : undefined}
+          ref={trigger}
           onClick={() => {
-            if (!open) {
-              setText(current?.text ?? "");
-              setEditError("");
-            }
-            setOpen(!open);
+            if (open) return closeEditor();
+            setText(current?.text ?? "");
+            setEditError("");
+            setOpen(true);
           }}
           disabled={!viewer || pending}
         >
-          <Plus size={16} /> {current?.hasNote ? "Edit note" : "Add note"}
+          {current?.hasNote ? <Pencil size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
+          {current?.hasNote ? "Edit note" : "Add note"}
         </button>
       </header>
       {open && (
         <form
           className="moku-panel moku-note-form"
           id="moku-note-form"
+          ref={form}
           onSubmit={submit}
+          onKeyDown={(event) => {
+            if (event.key !== "Escape" || pending || event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            closeEditor();
+          }}
         >
           <label htmlFor="moku-note-text">Your note</label>
           <p id="moku-note-hint">
@@ -168,7 +193,7 @@ export function NotesRow() {
             <div className="moku-inline-actions">
               {current?.hasNote && (
                 <button
-                  className="moku-button"
+                  className="moku-subtle-link"
                   type="button"
                   onClick={() => void edit("DELETE")}
                   disabled={pending}
@@ -176,6 +201,9 @@ export function NotesRow() {
                   Remove note
                 </button>
               )}
+              <button type="button" className="moku-subtle-link" onClick={closeEditor} disabled={pending}>
+                Cancel
+              </button>
               <button
                 type="submit"
                 className="moku-button moku-button--primary"

@@ -2,6 +2,7 @@ import "server-only";
 
 import { type AuthError } from "@supabase/supabase-js";
 import { z } from "zod";
+import { EMAIL_OTP_PATTERN } from "../email-otp";
 import { authClient } from "./auth";
 import { body, enforceOrigin, fail, json, route } from "./http";
 import { limit } from "./rate-limit";
@@ -13,6 +14,7 @@ const captchaToken = z.string().trim().min(1).max(4_096).optional();
 const credentials = z.object({ email, password, captchaToken });
 const emailAction = z.object({ email, captchaToken });
 const tokenHash = z.string().trim().min(1).max(512);
+const emailCode = z.string().regex(new RegExp(`^${EMAIL_OTP_PATTERN}$`), "Enter the full verification code from your email.");
 const signupOpen = () => process.env.SIGNUPS_ENABLED !== "false";
 const challengeEnabled = () => Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
 const hosted = () => Boolean(process.env.VERCEL_ENV);
@@ -104,7 +106,7 @@ export function logout(request: Request) {
 export function confirm(request: Request) {
   return route(async () => {
     enforceOrigin(request);
-    const input = z.union([z.object({ tokenHash }), z.object({ email, code: z.string().regex(/^\d{6}$/) })]).parse(await body(request));
+    const input = z.union([z.object({ tokenHash }), z.object({ email, code: emailCode })]).parse(await body(request));
     await limit(request, "auth", "email" in input ? input.email : undefined);
     const client = await authClient();
     const { data, error } = await client.auth.verifyOtp(
@@ -112,7 +114,11 @@ export function confirm(request: Request) {
         ? { type: "email", token_hash: input.tokenHash }
         : { type: "email", token: input.code, email: input.email },
     );
-    if (error || !data.user?.email_confirmed_at) fail(400, "INVALID_CONFIRMATION", "This confirmation has expired or was already used.");
+    if (error?.status === 429) fail(429, "RATE_LIMITED", "Too many attempts. Try again shortly.");
+    if (error?.status && error.status >= 500) fail(503, "AUTH_UNAVAILABLE", "Email verification is temporarily unavailable. Try again shortly.");
+    if (error || !data.user?.email_confirmed_at || data.user.is_anonymous) {
+      fail(400, "INVALID_CONFIRMATION", "This confirmation is incorrect, expired, or already used.");
+    }
     return json({ user: { id: data.user.id, email: data.user.email } });
   });
 }

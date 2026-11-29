@@ -152,14 +152,11 @@ export const tests = [
         await page.getByRole("button", { name: "Edit profile" }).click();
 
         const pngBuf = buildValidPng(32, 32);
-        const fileInput = page.locator("section.moku-profile-editor input[type='file']");
+        const fileInput = page.locator("section.moku-profile-editor .moku-avatar-picker input[type='file']");
+        await fileInput.setInputFiles({ name: "avatar.png", mimeType: "image/png", buffer: pngBuf });
         const [uploadRes] = await Promise.all([
           page.waitForResponse((res) => res.url().endsWith("/api/profile/avatar") && res.request().method() === "POST"),
-          fileInput.setInputFiles({
-            name: "avatar.png",
-            mimeType: "image/png",
-            buffer: pngBuf,
-          }),
+          page.getByRole("button", { name: "Use photo" }).click(),
         ]);
         assertEqual(uploadRes.status(), 200, "POST /api/profile/avatar status");
         const uploadJson = await uploadRes.json();

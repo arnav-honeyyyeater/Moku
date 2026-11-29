@@ -9,6 +9,36 @@ const maxFileBytes = 3_000_000;
 const maxOutputBytes = 1_048_576;
 const maxPixels = 24_000_000;
 const mediaBucket = "moku-media";
+const documentBucket = "moku-documents";
+
+export async function saveDocument(file: FormDataEntryValue, folder: string) {
+  if (!(file instanceof File) || file.type !== "application/pdf" || file.size > maxFileBytes || file.size < 5) {
+    fail(400, "INVALID_DOCUMENT", "Choose a PDF smaller than 3 MB.");
+  }
+  const bytes = Buffer.from(await file.arrayBuffer());
+  if (bytes.subarray(0, 5).toString("ascii") !== "%PDF-") fail(400, "INVALID_DOCUMENT", "This is not a readable PDF.");
+  const path = `${folder}/${randomUUID()}.pdf`;
+  const { error } = await db().storage.from(documentBucket).upload(path, bytes, { contentType: "application/pdf", upsert: false });
+  if (error) fail(503, "UPLOAD_FAILED", "The document could not be saved. Try again.");
+  const name = file.name.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 140) || "Study document.pdf";
+  return { path, name };
+}
+
+export async function removeDocument(path: string | null) {
+  if (path) await db().storage.from(documentBucket).remove([path]);
+}
+
+export async function serveDocument(path: string | null, name: string | null) {
+  if (!path) fail(404, "NOT_FOUND", "This document could not be found.");
+  const { data, error } = await db().storage.from(documentBucket).download(path);
+  if (error || !data) fail(404, "NOT_FOUND", "This document could not be found.");
+  return new Response(data, { headers: {
+    "Content-Type": "application/pdf",
+    "Content-Disposition": `attachment; filename="study-document.pdf"; filename*=UTF-8''${encodeURIComponent(name || "Study document.pdf").replace(/[!'()*]/g, (character) => `%${character.charCodeAt(0).toString(16)}`)}`,
+    "Cache-Control": "private, no-store",
+    "X-Content-Type-Options": "nosniff",
+  } });
+}
 
 export async function multipart(request: Request) {
   const contentType = request.headers.get("content-type");

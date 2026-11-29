@@ -6,7 +6,9 @@ import { request } from "./client";
 
 export function useMokuRealtime(
   topic: string | undefined,
-  refresh: () => void,
+  refresh: (payload?: unknown) => void,
+  event = "study:changed",
+  refreshOnConnect = true,
 ) {
   const latest = useRef(refresh);
   useEffect(() => {
@@ -44,9 +46,9 @@ export function useMokuRealtime(
         if (!channel && topic) {
           channel = client.channel(topic, { config: { private: true } });
           channel
-            .on("broadcast", { event: "study:changed" }, () => latest.current())
+            .on("broadcast", { event }, ({ payload }) => latest.current(payload))
             .subscribe((status) => {
-              if (status === "SUBSCRIBED" && !controller.signal.aborted)
+              if (refreshOnConnect && status === "SUBSCRIBED" && !controller.signal.aborted)
                 latest.current();
             });
         }
@@ -66,5 +68,5 @@ export function useMokuRealtime(
       clearTimeout(retry);
       if (client && channel) void client.removeChannel(channel);
     };
-  }, [topic]);
+  }, [topic, event, refreshOnConnect]);
 }

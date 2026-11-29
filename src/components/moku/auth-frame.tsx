@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Brand } from "./brand";
+import { AppearanceControl } from "./appearance-control";
 
 export function AuthFrame({ children, footerAction }: { children: ReactNode; footerAction?: ReactNode }) {
   return (
@@ -12,6 +13,7 @@ export function AuthFrame({ children, footerAction }: { children: ReactNode; foo
         <footer className="moku-auth-footer">
           <Link href="/privacy" className="moku-subtle-link">Privacy</Link>
           {footerAction}
+          <AppearanceControl compact />
         </footer>
       </div>
       <div className="moku-auth-art" aria-hidden="true">

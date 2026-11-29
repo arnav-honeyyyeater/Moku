@@ -31,6 +31,7 @@ vi.mock("@/lib/moku/server/db", async () => {
   return {
     ...actual,
     db: () => mockDb.client,
+    rpc: (name: string, args: Record<string, unknown>) => mockDb.client.rpc(name, args).then(({ data }) => data),
   };
 });
 
@@ -96,7 +97,7 @@ describe("profile server", () => {
         makeRequest("/api/profile?username=%20ALICE_DEV%20"),
       );
       expect(res.status).toBe(200);
-      expect(await res.json()).toEqual({ profile: profileDto(row) });
+      expect(await res.json()).toEqual({ profile: profileDto(row), relationship: null });
       expect(mockDb.fromCalls[0].filters).toContainEqual({
         op: "eq",
         args: ["username", "alice_dev"],

@@ -11,7 +11,7 @@ import { Conversation } from './conversation';
 import { IdentityGate } from './identity-gate';
 import styles from './inbox.module.css';
 
-export function Inbox({ accountId, recipient }: { accountId: string; recipient?: string }) {
+export function Inbox({ accountId, recipient, target, draft }: { accountId: string; recipient?: string; target?: string; draft?: string }) {
   const [identity, setIdentity] = useState<DmIdentity | null>(null);
   const [device, setDevice] = useState<DmDeviceIdentity | null>(null);
   const [loading, setLoading] = useState(true);
@@ -42,12 +42,12 @@ export function Inbox({ accountId, recipient }: { accountId: string; recipient?:
   if (issue) return <div className={`moku-panel ${styles.gate}`}><p role="alert">{issue}</p>
     <button type="button" className="moku-button" onClick={() => void load()}>Try again</button></div>;
   if (!device) return <IdentityGate accountId={accountId} identity={identity} onReady={setDevice} onReload={() => void load()} />;
-  return <Workspace device={device} recipient={recipient} />;
+  return <Workspace device={device} recipient={recipient} target={target} draft={draft} />;
 }
 
-function Workspace({ device, recipient }: { device: DmDeviceIdentity; recipient?: string }) {
+function Workspace({ device, recipient, target, draft }: { device: DmDeviceIdentity; recipient?: string; target?: string; draft?: string }) {
   const [threads, setThreads] = useState<DmThread[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(target ?? null);
   const [refresh, setRefresh] = useState(0);
   const [delivered, setDelivered] = useState<DmMessage>();
   const [query, setQuery] = useState(recipient ?? '');
@@ -56,6 +56,8 @@ function Workspace({ device, recipient }: { device: DmDeviceIdentity; recipient?
   const [busy, setBusy] = useState(false);
   const [listIssue, setListIssue] = useState('');
   const [searchIssue, setSearchIssue] = useState('');
+  const [typingThread, setTypingThread] = useState<string>();
+  const typingTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const listRequest = useRef(0);
   const searchRequest = useRef(0);
   const selected = threads.find((thread) => thread.id === selectedId);
@@ -80,7 +82,13 @@ function Workspace({ device, recipient }: { device: DmDeviceIdentity; recipient?
     else setRefresh((previous) => previous + 1);
   }, [reload]);
 
-  const connection = useInboxRealtime(device.userId, sync);
+  const onTyping = useCallback((threadId: string) => {
+    clearTimeout(typingTimer.current);
+    setTypingThread(threadId);
+    typingTimer.current = setTimeout(() => setTypingThread(undefined), 6500);
+  }, []);
+  const connection = useInboxRealtime(device.userId, sync, onTyping);
+  useEffect(() => () => clearTimeout(typingTimer.current), []);
 
   useEffect(() => { void reload(); }, [reload]);
 
@@ -161,20 +169,22 @@ function Workspace({ device, recipient }: { device: DmDeviceIdentity; recipient?
         {!loaded && <p className={styles.notice} role="status">Loading conversations…</p>}
         {loaded && !threads.length && !listIssue && <p className={styles.notice}>Find a member to start a conversation.</p>}
         <ul className={styles.threadList}>
-          {threads.map((thread) => <li key={thread.id}>
+          {threads.filter(({ peer }) => !query.trim() || `${peer.displayName} ${peer.username}`.toLowerCase().includes(query.trim().toLowerCase())).map((thread) => <li key={thread.id}>
             <button type="button" className={styles.threadButton} aria-pressed={thread.id === selectedId}
               onClick={() => setSelectedId(thread.id)}>
-              <PersonAvatar person={{ displayName: thread.peer.displayName, avatarUrl: null }} size="sm" />
-              <span><strong>{thread.peer.displayName}</strong><small>@{thread.peer.username}</small></span>
+              <PersonAvatar person={thread.peer} size="sm" />
+              <span><strong>{thread.peer.displayName}</strong><small>{thread.requestStatus === 'pending' ? 'Message request' : thread.requestStatus === 'declined' ? 'Request declined' : thread.lastMessageAt ? 'Encrypted conversation' : `@${thread.peer.username}`}</small></span>
+              {!!thread.unread && <small className="moku-unread-count" aria-label={`${thread.unread} unread`}>{thread.unread}</small>}
             </button>
           </li>)}
         </ul>
       </section>
       {selected ? <Conversation key={`${selected.id}:${selected.peer.identity?.keyId}:${selected.peer.identity?.publicKey}`}
-        thread={selected} device={device} refresh={refresh} delivered={delivered} close={() => setSelectedId(null)} />
+        thread={selected} device={device} refresh={refresh} delivered={delivered} close={() => setSelectedId(null)} onThreadChange={reload}
+        typing={typingThread === selected.id} initialText={draft} />
         : <div className={styles.blank}>
           <span className={styles.gateIcon}><MessageCircle aria-hidden /></span>
-          <h2>Open a conversation</h2>
+          <h2>{draft ? 'Choose a conversation to share this link' : 'Open a conversation'}</h2>
           <p><LockKeyhole size={14} aria-hidden /> Messages are end-to-end encrypted</p>
         </div>}
     </div>

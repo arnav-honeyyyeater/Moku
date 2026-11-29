@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, ImagePlus } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { AuthFrame } from "./auth-frame";
-import { ApiError, errorText, imageError, json, request } from "./client";
+import { AvatarPicker } from "./avatar-picker";
+import { ApiError, errorText, json, request } from "./client";
 import { studyModes } from "./study-modes";
 import type { StudyMode } from "./types";
 import styles from "./onboarding-view.module.css";
@@ -72,7 +73,6 @@ export function OnboardingView({ userId }: { userId: string }) {
   const [pending, setPending] = useState(false);
   const [signOutError, setSignOutError] = useState("");
   const [photo, setPhoto] = useState<File>();
-  const [photoError, setPhotoError] = useState("");
   const [photoRetry, setPhotoRetry] = useState<string>();
   const [error, setError] = useState<{ message: string; field?: "displayName" | "username" | "subjects" }>();
   const title = useRef<HTMLHeadingElement>(null);
@@ -270,31 +270,14 @@ export function OnboardingView({ userId }: { userId: string }) {
                     <span id="username-hint" className="moku-field-hint">3–24 letters, numbers or underscores.</span>
                   </label>
                   <div className={styles.photo}>
-                    <label className="moku-button moku-photo-label">
-                      <ImagePlus size={17} aria-hidden="true" /> {photo ? "Change photo" : "Add a photo"}
-                      <input
-                        className="sr-only"
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        aria-describedby="onboarding-photo-hint"
-                        onChange={(event) => {
-                          const file = event.currentTarget.files?.[0];
-                          event.currentTarget.value = "";
-                          if (!file) return;
-                          const issue = imageError(file);
-                          setPhotoError(issue ?? "");
-                          if (!issue) setPhoto(file);
-                        }}
-                      />
-                    </label>
-                    <span id="onboarding-photo-hint" className="moku-field-hint">{photo?.name ?? "Optional"}</span>
+                    <AvatarPicker label={photo ? "Change photo" : "Add a photo"} onPick={setPhoto} />
+                    <span className="moku-field-hint">{photo ? "Crop ready" : "Optional"}</span>
                     {photo && (
-                      <button className="moku-subtle-link" type="button" onClick={() => { setPhoto(undefined); setPhotoError(""); }}>
+                      <button className="moku-subtle-link" type="button" onClick={() => setPhoto(undefined)}>
                         Remove
                       </button>
                     )}
                   </div>
-                  {photoError && <p className="moku-error" role="alert">{photoError}</p>}
                 </>
               )}
               {step === 1 && (

@@ -7,6 +7,9 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  Bookmark,
+  CalendarDays,
+  FileText,
   Heart,
   ImagePlus,
   MessageCircle,
@@ -29,16 +32,43 @@ import {
 import styles from "./feed-view.module.css";
 import { NotesRow } from "./notes-row";
 import { PersonAvatar } from "./person-avatar";
-import type { Comment, Post } from "./types";
+import { useMokuRealtime } from "./realtime";
+import type { Comment, Post, PostType } from "./types";
 
 interface PostsPage {
   items: Post[];
   nextCursor: string | null;
 }
 
+const postTypes = [["general", "Post"], ["question", "Question"], ["resource", "Resource"], ["study_update", "Study update"], ["poll", "Poll"], ["invitation", "Study invitation"]] as const;
+const feedFilters = [["all", "All"], ["following", "Following"], ["questions", "Questions"], ["resources", "Resources"]] as const;
+
+function uploadPost(body: FormData, onProgress: (progress: number) => void) {
+  return new Promise<{ post: Post }>((resolve, reject) => {
+    const upload = new XMLHttpRequest();
+    upload.open("POST", "/api/feed");
+    upload.responseType = "json";
+    upload.timeout = 45_000;
+    upload.upload.onprogress = (event) => { if (event.lengthComputable) onProgress(Math.round(event.loaded / event.total * 100)); };
+    upload.onload = () => {
+      if (upload.status >= 200 && upload.status < 300 && upload.response?.post) resolve(upload.response);
+      else reject(new ApiError(upload.response?.error?.message || "The upload failed. Try again.", upload.status, upload.response?.error?.code));
+    };
+    upload.onerror = upload.ontimeout = () => reject(new Error("The upload was interrupted. Try again."));
+    upload.send(body);
+  });
+}
+
 function Composer({ onPost }: { onPost: (post: Post) => void }) {
   const [text, setText] = useState("");
+  const [kind, setKind] = useState<Exclude<PostType, "achievement">>("general");
+  const [tags, setTags] = useState("");
+  const [resource, setResource] = useState("");
+  const [date, setDate] = useState("");
+  const [options, setOptions] = useState(["", ""]);
   const [image, setImage] = useState<File>();
+  const [document, setDocument] = useState<File>();
+  const [progress, setProgress] = useState(0);
   const [preview, setPreview] = useState<string>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -53,23 +83,37 @@ function Composer({ onPost }: { onPost: (post: Post) => void }) {
 
   async function publish(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending || (!text.trim() && !image)) return;
+    if (pending || (!text.trim() && !image && !document && !resource.trim())) return;
     setPending(true);
     setError("");
     setPosted(false);
     try {
-      let init = json("POST", { text: text.trim() });
-      if (image) {
+      const input = {
+        text: text.trim(), postType: kind,
+        tags: tags.split(",").map((tag) => tag.trim()).filter(Boolean),
+        resourceUrl: kind === "resource" ? resource.trim() || undefined : undefined,
+        eventAt: kind === "invitation" && date ? new Date(date).toISOString() : undefined,
+        options: kind === "poll" ? options.map((option) => option.trim()).filter(Boolean) : [],
+      };
+      let published: { post: Post };
+      if (image || document) {
         const body = new FormData();
-        body.append("text", text.trim());
-        body.append("image", image);
-        init = { method: "POST", body };
-      }
-      const { post } = await request<{ post: Post }>("/api/feed", init);
-      onPost(post);
+        body.append("metadata", JSON.stringify(input));
+        if (document) body.append("document", document);
+        else if (image) body.append("image", image);
+        setProgress(0);
+        published = await uploadPost(body, setProgress);
+      } else published = await request("/api/feed", json("POST", input));
+      onPost(published.post);
       setText("");
       setImage(undefined);
       setPreview(undefined);
+      setDocument(undefined);
+      setResource("");
+      setDate("");
+      setTags("");
+      setOptions(["", ""]);
+      setKind("general");
       setPosted(true);
     } catch (error) {
       setError(errorText(error));
@@ -84,6 +128,14 @@ function Composer({ onPost }: { onPost: (post: Post) => void }) {
       onSubmit={publish}
       id="moku-composer"
     >
+      <div className="moku-composer-fields">
+        <label>Post type<select className="moku-input" value={kind} disabled={pending} onChange={(event) => {
+          setKind(event.currentTarget.value as typeof kind);
+          setError("");
+          setDocument(undefined);
+        }}>{postTypes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        <label>Subject tags<input className="moku-input" value={tags} maxLength={164} disabled={pending} placeholder="Calculus, design" onChange={(event) => setTags(event.currentTarget.value)} /></label>
+      </div>
       <label className="sr-only" htmlFor="moku-post-text">
         Write a post
       </label>
@@ -100,6 +152,28 @@ function Composer({ onPost }: { onPost: (post: Post) => void }) {
         placeholder="What are you working on?"
         disabled={pending}
       />
+      {kind === "resource" && <div className="moku-form">
+        <label>Resource link<input type="url" className="moku-input" placeholder="https://" value={resource} disabled={pending} onChange={(event) => setResource(event.currentTarget.value)} /></label>
+        <div className="moku-inline-actions"><label className="moku-button moku-photo-label"><FileText size={16} aria-hidden="true" />{document?.name ?? "Add PDF"}<input type="file" accept="application/pdf" className="sr-only" disabled={pending} onChange={(event) => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = "";
+          if (!file) return;
+          if (file.type !== "application/pdf" || file.size > 3_000_000) return setError("Choose a PDF smaller than 3 MB.");
+          setError("");
+          setImage(undefined);
+          setPreview(undefined);
+          setDocument(file);
+        }} /></label>{document && <button className="moku-subtle-link" type="button" disabled={pending} onClick={() => setDocument(undefined)}>Remove PDF</button>}</div>
+      </div>}
+      {kind === "invitation" && <label className="moku-composer-label">Starts at<input type="datetime-local" className="moku-input" value={date} required disabled={pending} onChange={(event) => setDate(event.currentTarget.value)} /></label>}
+      {kind === "poll" && <fieldset className="moku-form" disabled={pending}>
+        <legend>Poll options</legend>
+        {options.map((option, index) => <label key={index}>Option {index + 1}<input className="moku-input" maxLength={80} value={option} required={index < 2} onChange={(event) => {
+          const value = event.currentTarget.value;
+          setOptions((previous) => previous.map((item, i) => i === index ? value : item));
+        }} /></label>)}
+        {options.length < 5 && <button className="moku-subtle-link" type="button" onClick={() => setOptions((previous) => [...previous, ""])}>Add option</button>}
+      </fieldset>}
       {preview && image && (
         <div className="moku-composer-image">
           {/* eslint-disable-next-line @next/next/no-img-element -- Local blob preview. */}
@@ -129,7 +203,7 @@ function Composer({ onPost }: { onPost: (post: Post) => void }) {
         </p>
       )}
       <div className="moku-composer-actions">
-        <label className="moku-button moku-photo-label">
+        <label className="moku-button moku-photo-label" hidden={!!document}>
           <ImagePlus size={18} /> {image ? "Change photo" : "Add photo"}
           <input
             type="file"
@@ -151,42 +225,44 @@ function Composer({ onPost }: { onPost: (post: Post) => void }) {
         <button
           className="moku-button moku-button--primary"
           type="submit"
-          disabled={pending || (!text.trim() && !image)}
+          disabled={pending || (!text.trim() && !image && !document && !resource.trim())}
         >
           {pending ? "Posting…" : "Post"} <ArrowRight size={17} />
         </button>
       </div>
+      {pending && (image || document) && <progress value={progress} max={100} aria-label="Upload progress" />}
       <p className="moku-status moku-composer-feedback" role="status">{posted ? "Post shared." : ""}</p>
     </form>
   );
 }
 
-export function FeedView({ viewerId }: { viewerId?: string }) {
+export function FeedView({ viewerId, inboxEnabled = false }: { viewerId?: string; inboxEnabled?: boolean }) {
   const [items, setItems] = useState<Post[]>();
   const [nextCursor, setNextCursor] = useState<string | null>();
   const [retry, setRetry] = useState(0);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [filter, setFilter] = useState<(typeof feedFilters)[number][0]>("all");
+  const [tag, setTag] = useState("");
+  const [newActivity, setNewActivity] = useState(false);
+  const query = new URLSearchParams({ limit: "15", filter, ...(tag ? { tag } : {}) }).toString();
+  useMokuRealtime(viewerId ? "moku:discover" : undefined, (payload) => {
+    if ((payload as { authorId?: string } | undefined)?.authorId !== viewerId) setNewActivity(true);
+  }, "feed:changed", false);
 
   useEffect(() => {
     const controller = new AbortController();
-    request<PostsPage>("/api/feed?limit=15", { signal: controller.signal })
+    request<PostsPage>(`/api/feed?${query}`, { signal: controller.signal })
       .then((result) => {
         if (controller.signal.aborted) return;
-        setItems((previous) => {
-          if (!previous?.length) return result.items;
-          const recent = previous.filter(
-            (item) => !result.items.some(({ id }) => id === item.id),
-          );
-          return [...recent, ...result.items];
-        });
+        setItems(result.items);
         setNextCursor(result.nextCursor);
       })
       .catch((error) => {
         if (!controller.signal.aborted) setError(errorText(error));
       });
     return () => controller.abort();
-  }, [retry]);
+  }, [query, retry]);
 
   async function more() {
     if (!nextCursor || pending) return;
@@ -194,7 +270,7 @@ export function FeedView({ viewerId }: { viewerId?: string }) {
     setPending(true);
     try {
       const result = await request<PostsPage>(
-        `/api/feed?limit=15&cursor=${encodeURIComponent(nextCursor)}`,
+        `/api/feed?${query}&cursor=${encodeURIComponent(nextCursor)}`,
       );
       setItems((previous) => [
         ...(previous ?? []),
@@ -213,8 +289,7 @@ export function FeedView({ viewerId }: { viewerId?: string }) {
   return (
     <div className="moku-journal">
       <header className="moku-page-head moku-journal-head">
-        <h1>Study journal</h1>
-        <p>Notes, focus blocks, and work in progress.</p>
+        <h1>The Common Room</h1>
         <button
           className="moku-button moku-feed-compose-link"
           type="button"
@@ -223,17 +298,17 @@ export function FeedView({ viewerId }: { viewerId?: string }) {
           <Plus size={18} aria-hidden="true" /> New post
         </button>
       </header>
-      <section className="moku-journal-focus" aria-labelledby="journal-focus-title">
-        <div className="moku-journal-focus-copy">
-          <Timer size={23} aria-hidden="true" />
-          <div>
-            <h2 id="journal-focus-title">Make time to focus.</h2>
-            <p>Start a block or return to your timer.</p>
-          </div>
+      <section className="moku-feed-navigation" aria-label="Feed filters">
+        <div className="moku-feed-tabs">
+          {feedFilters.map(([value, label]) => <button key={value} type="button" aria-pressed={filter === value} onClick={() => {
+            if (filter === value) return;
+            setFilter(value);
+            setNextCursor(null);
+            setItems(undefined);
+            setError("");
+          }}>{label}</button>)}
         </div>
-        <Link className="moku-button moku-button--primary" href="/focus">
-          Open Focus <ArrowRight size={17} aria-hidden="true" />
-        </Link>
+        <Link className="moku-subtle-link" href="/focus">Open Focus <ArrowRight size={15} aria-hidden="true" /></Link>
       </section>
       <div className="moku-feed-grid">
         <div className="moku-journal-notes">
@@ -242,12 +317,14 @@ export function FeedView({ viewerId }: { viewerId?: string }) {
         <div className="moku-feed-flow">
           <Composer
             onPost={(post) => {
-              setItems((previous) => [
+              if (filter === "all" && (!tag || post.tags?.includes(tag))) setItems((previous) => [
                 post,
                 ...(previous ?? []).filter(({ id }) => id !== post.id),
               ]);
             }}
           />
+          {tag && <button className="moku-button" type="button" onClick={() => { setTag(""); setItems(undefined); setNextCursor(null); }}>{tag} <X size={14} aria-label="Clear tag filter" /></button>}
+          {newActivity && <button className="moku-button" type="button" onClick={() => { setNewActivity(false); setRetry((value) => value + 1); }}>Show new posts <ArrowDown size={15} aria-hidden="true" /></button>}
           {error && (
             <div className="moku-empty">
               <p className="moku-error" role="alert">
@@ -275,7 +352,7 @@ export function FeedView({ viewerId }: { viewerId?: string }) {
             <section className="moku-empty">
               <BookOpen size={24} />
               <h2>The feed is quiet.</h2>
-              <p>Share what you’re studying to start the conversation.</p>
+              <p>{filter === "following" ? "Follow students from their profiles to see their posts here." : "There are no posts in this view yet."}</p>
             </section>
           )}
           {items?.map((post) => (
@@ -283,7 +360,10 @@ export function FeedView({ viewerId }: { viewerId?: string }) {
               key={post.id}
               post={post}
               viewerId={viewerId}
+              inboxEnabled={inboxEnabled}
+              onTag={(next) => { if (next !== tag) { setTag(next); setItems(undefined); setNextCursor(null); } }}
               canDelete={viewerId === post.author.id}
+              onVisibilityChange={() => setRetry((value) => value + 1)}
               onUpdate={(updated) =>
                 setItems((previous) =>
                   previous?.map((item) =>
@@ -317,9 +397,11 @@ export function FeedView({ viewerId }: { viewerId?: string }) {
 export function PostDetail({
   id,
   viewerId,
+  inboxEnabled,
 }: {
   id: string;
   viewerId?: string;
+  inboxEnabled?: boolean;
 }) {
   const [post, setPost] = useState<Post | null>();
   const [error, setError] = useState("");
@@ -351,6 +433,7 @@ export function PostDetail({
       {post ? (
         <PostCard
           post={post}
+          inboxEnabled={inboxEnabled}
           expanded
           viewerId={viewerId}
           canDelete={viewerId === post.author.id}
@@ -388,6 +471,9 @@ function PostCard({
   post,
   expanded = false,
   viewerId,
+  inboxEnabled,
+  onTag,
+  onVisibilityChange,
   canDelete,
   onUpdate,
   onDelete,
@@ -395,6 +481,9 @@ function PostCard({
   post: Post;
   expanded?: boolean;
   viewerId?: string;
+  inboxEnabled?: boolean;
+  onTag?: (tag: string) => void;
+  onVisibilityChange?: () => void;
   canDelete: boolean;
   onUpdate: (post: Post) => void;
   onDelete: () => void;
@@ -408,6 +497,12 @@ function PostCard({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
+  const [optimisticBookmark, setOptimisticBookmark] = useState<boolean>();
+  const [optimisticPoll, setOptimisticPoll] = useState<Post["poll"]>();
+  const [report, setReport] = useState(false);
+  const [reason, setReason] = useState("");
+  const bookmarked = optimisticBookmark ?? post.bookmarked ?? false;
+  const poll = optimisticPoll ?? post.poll;
   const path = `/api/feed/${encodeURIComponent(post.id)}`;
   const postLink = `/posts/${encodeURIComponent(post.id)}`;
 
@@ -415,18 +510,54 @@ function PostCard({
     if (pending) return;
     setPending(true);
     setError("");
+    const next = !hearted;
+    const previousCount = heartCount;
+    setHearted(next);
+    setHeartCount(Math.max(0, heartCount + (next ? 1 : -1)));
     try {
       const result = await request<{ hearted: boolean; heartCount: number }>(
         `${path}/heart`,
-        { method: hearted ? "DELETE" : "PUT" },
+        { method: next ? "PUT" : "DELETE" },
       );
       setHearted(result.hearted);
       setHeartCount(result.heartCount);
     } catch (error) {
+      setHearted(!next);
+      setHeartCount(previousCount);
       setError(errorText(error));
     } finally {
       setPending(false);
     }
+  }
+
+  async function postAction(input: Record<string, unknown>, message = "") {
+    if (pending) return;
+    setPending(true);
+    setError("");
+    try {
+      const result = await request<{ post: Post }>(`${path}/actions`, json("PATCH", input));
+      onUpdate(result.post);
+      setStatus(message);
+      if (input.action === "report") setReport(false);
+    } catch (error) {
+      setError(errorText(error));
+    } finally {
+      setPending(false);
+      setOptimisticBookmark(undefined);
+      setOptimisticPoll(undefined);
+    }
+  }
+
+  async function restrict(action: "mute" | "block") {
+    if (pending || (action === "block" && !window.confirm(`Block ${post.author.displayName}?`))) return;
+    setPending(true);
+    setError("");
+    try {
+      await request(`/api/connections/${post.author.id}`, json("PATCH", { action, value: true }));
+      onVisibilityChange?.();
+      setStatus(action === "block" ? "Member blocked." : "Member muted.");
+    } catch (error) { setError(errorText(error)); }
+    finally { setPending(false); }
   }
 
   async function share() {
@@ -481,7 +612,7 @@ function PostCard({
   }
 
   return (
-    <article className="moku-panel moku-post">
+    <article className="moku-panel moku-post" data-post-type={post.postType ?? "general"}>
       <header className="moku-post-header">
         <Link
           href={`/u/${encodeURIComponent(post.author.username)}`}
@@ -583,6 +714,28 @@ function PostCard({
           )}
         </>
       )}
+      {post.postType && !["general", "achievement"].includes(post.postType) && <span className="moku-post-kind">{postTypes.find(([value]) => value === post.postType)?.[1]}</span>}
+      {(post.resourceUrl || post.documentUrl) && <div className="moku-resource-preview">
+        <FileText size={24} aria-hidden="true" />
+        <div>
+          {post.resourceUrl && <a href={post.resourceUrl} target="_blank" rel="noreferrer" className="moku-subtle-link">Open resource <ArrowRight size={15} aria-hidden="true" /></a>}
+          {post.documentUrl && <a href={post.documentUrl} className="moku-subtle-link" download>{post.resourceName ?? "Download PDF"} <ArrowDown size={15} aria-hidden="true" /></a>}
+        </div>
+      </div>}
+      {post.eventAt && <p className="moku-post-event"><CalendarDays size={17} aria-hidden="true" /><time dateTime={post.eventAt}>{new Date(post.eventAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</time></p>}
+      {poll && <div className="moku-poll" role="group" aria-label="Poll choices">
+        {poll.options.map((option) => {
+          const choice = option.choice;
+          const total = poll.options.reduce((sum, item) => sum + item.votes, 0);
+          const share = total ? Math.round(option.votes / total * 100) : 0;
+          return <button className="moku-poll-option" key={choice} type="button" aria-pressed={choice === poll.choice} disabled={pending} onClick={() => {
+            if (choice === poll.choice) return;
+            setOptimisticPoll({ choice, options: poll.options.map((item) => ({ ...item, votes: item.votes + Number(item.choice === choice) - Number(item.choice === poll.choice) })) });
+            void postAction({ action: "vote", choice });
+          }}><span className="moku-poll-bar" aria-hidden="true" style={{ width: `${share}%` }} /><span>{option.label}</span><small>{option.votes} {option.votes === 1 ? "vote" : "votes"}</small></button>;
+        })}
+      </div>}
+      {!!post.tags?.length && <ul className="moku-tags" aria-label="Subject tags">{post.tags.map((tag) => <li key={tag}>{onTag ? <button type="button" onClick={() => onTag(tag)}>{tag}</button> : tag}</li>)}</ul>}
       <div className="moku-post-actions">
         <button
           type="button"
@@ -610,6 +763,10 @@ function PostCard({
         >
           <Share2 size={18} />
         </button>
+        <button type="button" aria-label={bookmarked ? "Remove bookmark" : "Bookmark post"} aria-pressed={bookmarked} disabled={pending} onClick={() => {
+          setOptimisticBookmark(!bookmarked);
+          void postAction({ action: "bookmark", value: !bookmarked }, bookmarked ? "Bookmark removed." : "Saved to Bookshelf.");
+        }}><Bookmark size={18} fill={bookmarked ? "currentColor" : "none"} /></button>
         {canDelete && post.kind === "post" && (
           <button
             type="button"
@@ -639,6 +796,21 @@ function PostCard({
           </button>
         )}
       </div>
+      {(!canDelete || inboxEnabled) && <details className="moku-post-more">
+        <summary>More actions</summary>
+        <div className="moku-inline-actions">
+          {inboxEnabled && <Link href={`/inbox?share=${encodeURIComponent(postLink)}`} className="moku-subtle-link">Send in a message</Link>}
+          {!canDelete && <>
+            <button className="moku-subtle-link" type="button" disabled={pending} onClick={() => void restrict("mute")}>Mute member</button>
+            <button className="moku-subtle-link" type="button" disabled={pending} onClick={() => void restrict("block")}>Block member</button>
+            <button className="moku-subtle-link" type="button" aria-expanded={report} onClick={() => setReport(!report)}>Report post</button>
+          </>}
+        </div>
+        {report && <form className="moku-form" onSubmit={(event) => { event.preventDefault(); void postAction({ action: "report", reason }, "Report received."); }}>
+          <label>Why are you reporting this post?<input className="moku-input" maxLength={500} value={reason} onChange={(event) => setReason(event.currentTarget.value)} required /></label>
+          <button type="submit" className="moku-button" disabled={pending || !reason.trim()}>Submit report</button>
+        </form>}
+      </details>}
       {error && (
         <p className="moku-error" role="alert">
           {error}
@@ -653,6 +825,8 @@ function PostCard({
         <Comments
           path={path}
           viewerId={viewerId}
+          acceptedAnswerId={post.acceptedAnswerId}
+          onAccept={canDelete && post.postType === "question" ? (id) => void postAction({ action: "accept", commentId: id }) : undefined}
           onNew={() => setCommentCount((count) => count + 1)}
           onDelete={() => setCommentCount((count) => Math.max(0, count - 1))}
         />
@@ -664,16 +838,21 @@ function PostCard({
 function Comments({
   path,
   viewerId,
+  acceptedAnswerId,
+  onAccept,
   onNew,
   onDelete,
 }: {
   path: string;
   viewerId?: string;
+  acceptedAnswerId?: string | null;
+  onAccept?: (id: string | null) => void;
   onNew: () => void;
   onDelete: () => void;
 }) {
   const [items, setItems] = useState<Comment[]>();
   const [text, setText] = useState("");
+  const [parent, setParent] = useState<Comment>();
   const [pending, setPending] = useState(false);
   const [deletingId, setDeletingId] = useState<string>();
   const [loadingMore, setLoadingMore] = useState(false);
@@ -711,13 +890,14 @@ function Comments({
     try {
       const { comment } = await request<{ comment: Comment }>(
         `${path}/comments`,
-        json("POST", { text: text.trim() }),
+        json("POST", { text: text.trim(), parentId: parent?.id }),
       );
       setItems((previous) => [
         comment,
         ...(previous ?? []).filter(({ id }) => id !== comment.id),
       ]);
       setText("");
+      setParent(undefined);
       onNew();
     } catch (error) {
       setError(errorText(error));
@@ -725,6 +905,15 @@ function Comments({
       setPending(false);
     }
   }
+
+  const loadedIds = new Set(items?.map(({ id }) => id));
+  const ordered = items?.filter((item) => !item.parentId || !loadedIds.has(item.parentId)).flatMap((item) => [
+    item, ...(items ?? []).filter(({ parentId }) => parentId === item.id).reverse(),
+  ]);
+
+  useEffect(() => {
+    if (window.location.hash.startsWith("#comment-")) document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: "nearest" });
+  }, [items]);
 
   async function removeComment(commentId: string) {
     if (deletingId || !window.confirm("Delete this comment?")) return;
@@ -787,14 +976,19 @@ function Comments({
       )}
       {!items && !error && <p role="status">Loading comments…</p>}
       {items?.length === 0 && <p>Start the conversation.</p>}
-      {items?.map((comment) => (
-        <div className={`moku-comment ${styles.commentRow}`} key={comment.id}>
+      {ordered?.map((comment) => (
+        <div className={`moku-comment ${styles.commentRow}`} id={`comment-${comment.id}`} data-reply={!!comment.parentId || undefined} data-accepted={acceptedAnswerId === comment.id || undefined} key={comment.id}>
           <PersonAvatar person={comment.author} size="sm" />
           <p className={styles.commentBody}>
             <Link href={`/u/${encodeURIComponent(comment.author.username)}`}>
               {comment.author.displayName}
             </Link>{" "}
             {comment.text}
+            {acceptedAnswerId === comment.id && <span className="moku-answer">Accepted answer</span>}
+            {!comment.parentId && <span className="moku-comment-actions">
+              <button className="moku-subtle-link" type="button" onClick={() => { setParent(comment); document.getElementById(`comment-${path}`)?.focus(); }}>Reply in thread</button>
+              {onAccept && <button className="moku-subtle-link" type="button" onClick={() => onAccept(acceptedAnswerId === comment.id ? null : comment.id)}>{acceptedAnswerId === comment.id ? "Undo acceptance" : "Accept answer"}</button>}
+            </span>}
           </p>
           {viewerId === comment.author.id && (
             <button
@@ -820,6 +1014,7 @@ function Comments({
         </button>
       )}
       <form onSubmit={add} className="moku-comment-form">
+        {parent && <div className="moku-thread-context">Replying to {parent.author.displayName} <button className="moku-subtle-link" type="button" onClick={() => setParent(undefined)}>Cancel</button></div>}
         <label className="sr-only" htmlFor={`comment-${path}`}>
           Write a comment
         </label>

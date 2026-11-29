@@ -18,7 +18,7 @@
 
 .sidebar {
   border-right: 1px solid var(--line);
-  background: #f0f1e7;
+  background: var(--surface-elevated);
   overflow-y: auto;
   scrollbar-width: thin;
 }
@@ -207,6 +207,15 @@
 
 .mine p { background: var(--green-soft); border-radius: 8px 8px 2px 8px; }
 .mine time, .theirs time { color: var(--muted); font-size: .75rem; }
+.mine small, .theirs small { color: var(--muted); font-size: .72rem; }
+.mine blockquote, .theirs blockquote { border-inline-start: 2px solid var(--sage); padding: 3px 8px; margin-bottom: 4px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.messageList .dateSeparator { justify-self: center; padding: 4px 8px; color: var(--muted); font-size: 12px; }
+.messageActions { display: inline-flex; flex-wrap: wrap; gap: 8px; margin-inline-start: 8px; color: var(--muted); font-size: 12px; }
+.messageActions button { min-height: 32px; min-width: 35px; }
+.messageActions button[aria-pressed="true"] { color: var(--danger); }
+.replyPreview { border-inline-start: 2px solid var(--sage); background: var(--green-soft); padding: 4px 9px; color: var(--muted); font-size: 13px; }
+.replyPreview span { overflow-wrap: anywhere; }
+.mine p a, .theirs p a { text-decoration: underline; text-underline-offset: 3px; }
 .composer { align-items: flex-end; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); }
 .composer textarea { flex: 1; min-width: 0; width: 100%; }
 .composer button { flex-shrink: 0; }

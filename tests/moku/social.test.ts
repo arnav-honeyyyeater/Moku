@@ -116,6 +116,9 @@ describe("social server", () => {
       expect(mockDb.rpcCalls[0].args).toEqual({
         p_actor: USER_ID,
         p_limit: 3,
+        p_filter: "all",
+        p_author: null,
+        p_tag: null,
       });
 
       mockDb = createMockDb({
@@ -133,6 +136,9 @@ describe("social server", () => {
       expect(mockDb.rpcCalls[0].args).toEqual({
         p_actor: USER_ID,
         p_limit: 3,
+        p_filter: "all",
+        p_author: null,
+        p_tag: null,
         p_before: "2026-11-27T12:01:00.000Z",
         p_before_id: "33333333-3333-4333-8333-333333333334",
       });
@@ -369,8 +375,8 @@ describe("social server", () => {
       const twoChars = await discover(makeRequest("/api/discover?q=al"));
       expect(twoChars.status).toBe(200);
       expect(mockDb.rpcCalls[0]).toEqual({
-        name: "moku_discover",
-        args: { p_query: "al" },
+        name: "moku_directory",
+        args: { p_actor: USER_ID, p_query: "al" },
       });
     });
 

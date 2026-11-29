@@ -5,7 +5,12 @@ export interface Profile {
   bio: string;
   studyTags: string[];
   avatarUrl?: string | null;
+  bannerUrl?: string | null;
+  university?: string;
+  interests?: string[];
 }
+
+export type PostType = "general" | "question" | "resource" | "study_update" | "poll" | "invitation" | "achievement";
 
 export interface Post {
   id: string;
@@ -21,6 +26,15 @@ export interface Post {
   heartCount: number;
   commentCount: number;
   hearted: boolean;
+  postType?: PostType;
+  tags?: string[];
+  resourceUrl?: string | null;
+  resourceName?: string | null;
+  documentUrl?: string | null;
+  eventAt?: string | null;
+  acceptedAnswerId?: string | null;
+  bookmarked?: boolean;
+  poll?: { options: { label: string; choice: number; votes: number }[]; choice: number | null } | null;
 }
 
 export interface Comment {
@@ -28,6 +42,17 @@ export interface Comment {
   author: Profile;
   text: string;
   createdAt: string;
+  parentId?: string | null;
+}
+
+export interface Relationship {
+  followers: number;
+  followingCount: number;
+  following: boolean;
+  followsYou: boolean;
+  muted: boolean;
+  blocked: boolean;
+  unavailable: boolean;
 }
 
 export type StudyMode = "25/5" | "50/10";

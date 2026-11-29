@@ -20,7 +20,7 @@ function broadcastMessage(payload: unknown, accountId: string): DmMessage | unde
   return value as DmMessage;
 }
 
-export function useInboxRealtime(userId: string, sync: (message?: DmMessage) => void) {
+export function useInboxRealtime(userId: string, sync: (message?: DmMessage) => void, typing?: (threadId: string) => void) {
   const [connection, setConnection] = useState<Connection>('connecting');
 
   useEffect(() => {
@@ -71,6 +71,8 @@ export function useInboxRealtime(userId: string, sync: (message?: DmMessage) => 
         channel = joined;
         joined.on('broadcast', { event: 'dm:changed' }, ({ payload }) => {
           if (alive) sync(broadcastMessage(payload, userId));
+        }).on('broadcast', { event: 'dm:typing' }, ({ payload }) => {
+          if (alive && typeof payload?.threadId === 'string' && payload.actorId !== userId) typing?.(payload.threadId);
         }).subscribe((state) => {
           if (!alive || channel !== joined) return;
           if (state === 'SUBSCRIBED') {
@@ -129,7 +131,7 @@ export function useInboxRealtime(userId: string, sync: (message?: DmMessage) => 
       document.removeEventListener('visibilitychange', resume);
       if (client) void client.removeAllChannels();
     };
-  }, [userId, sync]);
+  }, [userId, sync, typing]);
 
   return connection;
 }

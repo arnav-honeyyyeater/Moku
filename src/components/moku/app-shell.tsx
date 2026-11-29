@@ -1,26 +1,28 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, BookOpen, CircleUserRound, Compass, Inbox, Timer } from "lucide-react";
+import { ArrowUpRight, Bell, BookOpen, Bookmark, CircleUserRound, Compass, Ellipsis, Inbox, Settings, Timer } from "lucide-react";
 import { Brand } from "./brand";
-import { countdown } from "./client";
+import { countdown, request } from "./client";
 import { PersonAvatar } from "./person-avatar";
+import { useMokuRealtime } from "./realtime";
 import { useStudy } from "./study-provider";
 import type { Profile } from "./types";
 
 const destinations = [
   { href: "/feed", label: "Feed", mobile: "Feed", icon: BookOpen },
-  { href: "/discover", label: "Discover", mobile: "Discover", icon: Compass },
   { href: "/focus", label: "Focus", mobile: "Focus", icon: Timer },
-  { href: "/inbox", label: "Inbox", mobile: "Inbox", icon: Inbox },
-  {
-    href: "/profile",
-    label: "My profile",
-    mobile: "Profile",
-    icon: CircleUserRound,
-  },
+  { href: "/library", label: "Library", mobile: "Library", icon: Compass },
+  { href: "/inbox", label: "Messages", mobile: "Messages", icon: Inbox },
+] as const;
+
+const secondary = [
+  { href: "/bookshelf", label: "Bookshelf", icon: Bookmark },
+  { href: "/notifications", label: "Notifications", icon: Bell },
+  { href: "/profile", label: "My profile", icon: CircleUserRound },
+  { href: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
 const AppProfile = createContext<Profile | null>(null);
@@ -59,19 +61,37 @@ export function AppShell({
 }) {
   const path = usePathname();
   const appBody = useRef<HTMLDivElement>(null);
+  const more = useRef<HTMLDetailsElement>(null);
+  const { state } = useStudy();
+  const [activity, setActivity] = useState({ unread: 0, quietFocus: true });
+  const refreshActivity = useCallback(() => {
+    request<{ unread: number; quietFocus: boolean }>("/api/notifications?limit=1").then(setActivity).catch(() => {});
+  }, []);
+  useMokuRealtime(`moku:user:${profile.id}`, refreshActivity, "notification:changed");
+  useEffect(() => {
+    refreshActivity();
+    window.addEventListener("moku:notifications-read", refreshActivity);
+    return () => window.removeEventListener("moku:notifications-read", refreshActivity);
+  }, [refreshActivity]);
+  const unread = activity.quietFocus && state?.session?.phase === "focus" && state.session.status === "running" ? 0 : activity.unread;
   const segment = path.split("/", 2)[1];
-  const section = segment === "posts" ? "/feed" : segment === "u" ? "/discover" : `/${segment}`;
+  const section = segment === "posts" ? "/feed" : segment === "u" || segment === "discover" ? "/library" : `/${segment}`;
   const visible = destinations.filter(
     (destination) => destination.href !== "/inbox" || inboxEnabled,
   );
 
   useEffect(() => {
     if (appBody.current) appBody.current.scrollTop = 0;
+    if (more.current) more.current.open = false;
   }, [path]);
 
   function current(href: string) {
     if (path === href) return "page";
     if (section === href) return "location";
+  }
+
+  function badge(href: string) {
+    return href === "/notifications" && !!unread && <span className="moku-unread-count" aria-label={`${unread} unread`}>{Math.min(unread, 99)}{unread > 99 ? "+" : ""}</span>;
   }
 
   return (
@@ -93,6 +113,11 @@ export function AppShell({
             </Link>
           ))}
         </nav>
+        <nav className="moku-side-nav moku-side-nav--secondary" aria-label="Account and settings">
+          {secondary.map(({ href, label, icon: Icon }) => (
+            <Link href={href} key={href} aria-current={current(href)}><Icon size={18} aria-hidden="true" />{label}{badge(href)}</Link>
+          ))}
+        </nav>
         {section !== "/focus" && <ActiveStudyLink />}
         <Link href="/profile" className="moku-sidebar-person">
           <PersonAvatar person={profile} />
@@ -105,11 +130,24 @@ export function AppShell({
       <div className="moku-app-body" ref={appBody}>
         <header className="moku-mobile-head">
           <Brand href="/feed" />
-          <Link href="/profile" aria-label="My profile">
-            <PersonAvatar size="sm" person={profile} />
-          </Link>
+          <div className="moku-mobile-account">
+            <Link href="/profile" aria-label="My profile"><PersonAvatar size="sm" person={profile} /></Link>
+            <details className="moku-mobile-more" ref={more} onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.currentTarget.open = false;
+                event.currentTarget.querySelector("summary")?.focus();
+              }
+            }}>
+              <summary className="moku-icon-button" aria-label={unread ? "More destinations, unread notifications" : "More destinations"}><Ellipsis size={22} aria-hidden="true" />{!!unread && <span className="moku-menu-dot" aria-hidden="true" />}</summary>
+              <nav aria-label="More destinations">
+                {secondary.map(({ href, label, icon: Icon }) => (
+                  <Link href={href} key={href} aria-current={current(href)}><Icon size={18} aria-hidden="true" />{label}{badge(href)}</Link>
+                ))}
+              </nav>
+            </details>
+          </div>
         </header>
-        <main className="moku-content" id="moku-main" tabIndex={-1}>
+        <main className="moku-content moku-route-entry" key={path} id="moku-main" tabIndex={-1}>
           <AppProfile.Provider value={profile}>{children}</AppProfile.Provider>
         </main>
       </div>
@@ -120,6 +158,7 @@ export function AppShell({
             href={href}
             key={href}
             aria-current={current(href)}
+            data-focus-link={href === "/focus" || undefined}
           >
             <Icon size={21} aria-hidden="true" />
             <span>{mobile}</span>

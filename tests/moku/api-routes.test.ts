@@ -219,13 +219,13 @@ describe("API routes end-to-end contract", () => {
         return { data: null, error: null };
       },
       onRpc: async (name) => {
-        if (name === "moku_feed" || name === "moku_comments") {
+        if (name === "moku_feed_filtered" || name === "moku_thread_comments") {
           return { data: [], error: null };
         }
         if (name === "moku_post") return { data: post, error: null };
         if (name === "moku_heart") return { data: { hearted: true, heartCount: 1 }, error: null };
-        if (name === "moku_add_comment") return { data: comment, error: null };
-        if (name === "moku_notes" || name === "moku_discover") return { data: [], error: null };
+        if (name === "moku_add_reply") return { data: comment, error: null };
+        if (name === "moku_notes" || name === "moku_directory" || name === "moku_hidden_members") return { data: [], error: null };
         if (name === "moku_save_note") return { data: { id: USER_ID }, error: null };
         return { data: null, error: null };
       },
@@ -333,6 +333,7 @@ describe("API routes end-to-end contract", () => {
           return { data: null, error: null };
         },
         onRpc: async (name) => {
+          if (name === "moku_dm_summaries") return { data: { [THREAD_ID]: { unread: 0 } }, error: null };
           if (name === "moku_start_dm") {
             return {
               data: { id: THREAD_ID, user_a: USER_ID, user_b: PEER_ID, last_message_at: null },

@@ -59,6 +59,8 @@
 .moku-timer-form > label { color: var(--room-text); font-size: 14px; font-weight: 650; }
 .moku-timer-form > label > span { margin-inline-start: 6px; color: var(--room-muted); font-weight: 425; }
 .moku-timer-form .moku-input { background: #f8f3e8; color: #222b23; border-color: #eee7d2; }
+:root[data-theme="obsidian"] .moku-timer-form .moku-input { background: var(--surface-elevated); color: var(--ink); border-color: var(--control-line); }
+:root[data-theme="obsidian"] .moku-timer-form .moku-input::placeholder { color: var(--muted); }
 .moku-mode-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-width: 0; }
 .moku-mode { position: relative; cursor: pointer; display: block; min-width: 0; }
 .moku-mode > span { display: grid; gap: 2px; min-height: 56px; padding: 7px 8px; place-content: center; text-align: center; border: 1px solid #fff4dc9e; border-radius: var(--radius-sm); background: #25362bba; }
@@ -68,6 +70,8 @@
 .moku-mode input:focus-visible + span { outline: 2px solid #fff4d7; outline-offset: 3px; }
 .moku-timer-start { background: #f4efd9; color: #1c3224; border-color: #f4efd9; }
 .moku-timer-start:not(:disabled):hover { color: #1a3022; background: #dce7c9; border-color: #dce7c9; }
+:root[data-theme="obsidian"] .moku-timer-start { color: var(--on-primary); background: var(--green); border-color: var(--green); }
+:root[data-theme="obsidian"] .moku-timer-start:not(:disabled):hover { color: var(--on-primary); background: var(--primary-hover); border-color: var(--primary-hover); }
 .moku-timer-form .moku-timer-start { width: 100%; margin-top: 3px; }
 .moku-timer-end { background: #24372bd1; color: var(--room-text); border-color: #fff4dc9e; }
 .moku-timer-end:not(:disabled):hover { background: #3d5041; border-color: #fff4dc; }

@@ -17,7 +17,7 @@
 .moku-discover-section[aria-labelledby="moku-live-title"] {
   border-top: 3px solid var(--green);
   padding: 15px clamp(12px, 2.5vw, 24px) 7px;
-  background: #e6ecde;
+  background: var(--green-soft);
 }
 .moku-live-empty { display: flex; align-items: center; flex-wrap: wrap; gap: 0 15px; padding-bottom: 4px; font-size: 14px; color: var(--muted); }
 .moku-live-empty a { min-height: 44px; }
@@ -55,11 +55,11 @@
   align-content: start;
   justify-items: center;
   color: var(--muted);
-  border: 1px dashed #82977f;
+  border: 1px dashed var(--control-line);
   text-align: center;
   font-size: 13px;
 }
-.moku-study-desks > [data-occupied] { padding: 0; border: 1px solid #8a9b82; border-top: 2px solid var(--green); background: var(--panel); color: var(--green-strong); }
+.moku-study-desks > [data-occupied] { padding: 0; border: 1px solid var(--control-line); border-top: 2px solid var(--green); background: var(--panel); color: var(--green-strong); }
 .moku-study-desks a { width: 100%; min-height: 135px; padding: 11px 8px; display: grid; justify-items: center; align-content: start; overflow-wrap: anywhere; }
 .moku-study-desks a:hover { background: var(--green-soft); }
 .moku-desk-art { margin-bottom: 5px; max-width: 100%; }
@@ -77,31 +77,50 @@
   color: var(--green);
 }
 .moku-discover-card > a:hover { background: var(--panel); }
-.moku-discover-card--live { border-bottom-color: #aebca4; }
+.moku-discover-card--live { border-bottom-color: var(--line); }
 .moku-discover-card--live > a { padding-inline: 3px; }
 .moku-discover-person { display: grid; flex: 1; min-width: 0; line-height: 1.25; }
 .moku-discover-person strong { color: var(--ink); font-size: 16px; font-weight: 715; overflow-wrap: anywhere; }
 .moku-discover-person span { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 .moku-discover-person p { margin-top: 5px; color: var(--green); font-size: 14px; overflow-wrap: anywhere; }
 .moku-live-countdown { display: inline-flex; align-items: center; gap: 8px; font: 520 clamp(22px, 3.65vw, 38px)/1 var(--display); font-variant-numeric: lining-nums tabular-nums; letter-spacing: -.025em; }
-.moku-live-countdown > span { width: 6px; height: 6px; flex: none; border-radius: 50%; background: #416347; }
+.moku-live-countdown > span { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--green); }
 
 .moku-person-journal { max-width: 820px; margin-inline: auto; }
 .moku-profile-card { border-radius: 0; min-width: 0; }
 .moku-profile-banner { position: relative; min-height: clamp(105px, 20vw, 219px); background: #4a6250; overflow: hidden; }
 .moku-profile-banner img { object-fit: cover; object-position: 73% 43%; }
 .moku-profile-summary {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
   padding: clamp(15px, 2.6vw, 24px);
   min-width: 0;
 }
-.moku-profile-summary > div { flex: 1; min-width: 0; }
+.moku-profile-summary > div { min-width: 0; }
 .moku-profile-summary h2 { font: 475 clamp(29px, 4.5vw, 54px)/1.05 var(--display); letter-spacing: -.055em; overflow-wrap: anywhere; }
 .moku-profile-summary p { color: var(--muted); overflow-wrap: anywhere; }
 .moku-profile-summary > .moku-button { flex: none; }
-.moku-profile-picture { padding: 3px; border: 1px solid #b0bcaa; border-radius: 50%; flex: none; }
+.moku-profile-actions { max-width: 285px; justify-content: flex-end; }
+.moku-profile-counts { margin-top: 4px; font-size: 13px; }
+.moku-contribution-list > li + li { border-top: 1px solid var(--line); }
+.moku-contribution-list a { width: 100%; justify-content: space-between; padding: 8px 0; overflow-wrap: anywhere; }
+.moku-profile-picture { padding: 3px; border: 1px solid var(--control-line); border-radius: 50%; flex: none; }
+
+.moku-avatar-picker { display: grid; align-items: start; gap: 5px; max-width: 100%; }
+.moku-crop-dialog { width: min(472px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); margin: auto; padding: clamp(13px, 4vw, 24px); overflow: auto; border: 1px solid var(--control-line); border-radius: var(--radius); background: var(--surface-elevated); color: var(--ink); }
+.moku-crop-dialog[open] { display: grid; gap: 12px; animation: moku-route-entry var(--state) var(--ease-out) both; }
+.moku-crop-dialog::backdrop { background: var(--overlay); }
+.moku-crop-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.moku-crop-dialog h2 { font: 500 clamp(24px, 5vw, 34px)/1.1 var(--display); letter-spacing: -.045em; }
+.moku-crop-preview { display: block; width: min(100%, clamp(142px, 35dvh, 264px)); height: auto; margin-inline: auto; border-radius: 50%; border: 1px solid var(--control-line); background: var(--avatar); touch-action: none; cursor: grab; }
+.moku-crop-preview:active { cursor: grabbing; }
+.moku-crop-preview[hidden] { display: none; }
+.moku-crop-controls { display: grid; min-width: 0; gap: 3px; }
+.moku-crop-controls label { display: grid; grid-template-columns: minmax(108px, 1fr) 1.4fr; align-items: center; gap: 10px; font-size: 13px; }
+.moku-crop-controls input { width: 100%; min-height: 40px; }
+.moku-crop-actions > :last-child { margin-inline-start: auto; }
 .moku-profile-details { display: grid; gap: 14px; border-top: 1px solid var(--line); margin-inline: clamp(15px, 2.6vw, 24px); padding: clamp(15px, 2.6vw, 24px) 0; }
 .moku-profile-details[hidden] { display: none; }
 .moku-profile-details > p { max-width: 64ch; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -121,4 +140,5 @@
   .moku-live-countdown { gap: 4px; }
   .moku-profile-summary { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; }
   .moku-profile-summary > .moku-button { grid-column: 2; justify-self: start; }
+  .moku-profile-actions { grid-column: 1 / -1; justify-content: flex-start; max-width: none; }
 }

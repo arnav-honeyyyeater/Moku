@@ -33,6 +33,7 @@ let mockDb = createMockDb();
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/moku/server/db", () => ({
   db: () => mockDb.client,
+  rpc: (name: string, args: Record<string, unknown>) => mockDb.client.rpc(name, args).then(({ data }) => data),
 }));
 
 describe("dm server", () => {

@@ -3,7 +3,7 @@ import { enforceOrigin, fail, json, route } from '@/lib/moku/server/http';
 import { limit } from '@/lib/moku/server/rate-limit';
 import {
   appendMessage, createInboxIdentity, dmCursor, dmRequestBody, dmUuid, findInboxMember,
-  getIdentity, inboxThreads, readMessages, requireDmEnabled, startThread,
+  getIdentity, inboxThreads, readMessages, requireDmEnabled, startThread, updateConversation,
 } from '@/lib/moku/dm/server';
 
 export function GET(request: Request) {
@@ -34,6 +34,7 @@ export function POST(request: Request) {
       case 'setup': return json({ identity: await createInboxIdentity(user.id, body.identity) });
       case 'start': return json({ thread: await startThread(user.id, dmUuid(body.peerId)) });
       case 'send': return json({ message: await appendMessage(user.id, body.envelope) });
+      case 'conversation': await updateConversation(user.id, body); return json({ saved: true });
       default: return fail(400, 'invalid_action', 'Choose an Inbox action.');
     }
   });

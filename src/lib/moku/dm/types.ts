@@ -25,6 +25,7 @@ export type DmMember = {
   id: string;
   username: string;
   displayName: string;
+  avatarUrl?: string | null;
   identity: DmPublicIdentity | null;
 };
 
@@ -32,6 +33,13 @@ export type DmThread = {
   id: string;
   peer: DmMember;
   lastMessageAt: string | null;
+  requestStatus?: 'pending' | 'accepted' | 'declined';
+  requestedBy?: string | null;
+  unread?: number;
+  deliveredSeq?: number;
+  readSeq?: number | null;
+  muted?: boolean;
+  shareReceipts?: boolean;
 };
 
 export type DmMessageContext = {

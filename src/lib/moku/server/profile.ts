@@ -2,7 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { requireUser } from "./auth";
-import { checkDatabase, db } from "./db";
+import { checkDatabase, db, rpc } from "./db";
 import { body, enforceOrigin, fail, json, route } from "./http";
 import { limit } from "./rate-limit";
 
@@ -16,9 +16,11 @@ const profileInput = z.object({
   displayName,
   bio: bio.default(""),
   studyTags: z.array(studyTag).max(8).default([]),
+  interests: z.array(studyTag).max(8).optional(),
+  university: z.string().trim().max(80).optional(),
 });
 
-export const profileColumns = "id,username,display_name,bio,study_tags,avatar_path";
+export const profileColumns = "id,username,display_name,bio,study_tags,avatar_path,banner_path,university,interests";
 type ProfileRow = {
   id: string;
   username: string;
@@ -26,6 +28,9 @@ type ProfileRow = {
   bio: string;
   study_tags: string[];
   avatar_path: string | null;
+  banner_path?: string | null;
+  university?: string;
+  interests?: string[];
 };
 
 export function profileDto(row: ProfileRow) {
@@ -36,6 +41,9 @@ export function profileDto(row: ProfileRow) {
     bio: row.bio,
     studyTags: row.study_tags,
     avatarUrl: row.avatar_path ? `/api/profile/avatar/${row.id}?v=${row.avatar_path}` : null,
+    ...(row.banner_path !== undefined && { bannerUrl: row.banner_path ? `/api/profile/banner/${row.id}?v=${row.banner_path}` : null }),
+    ...(row.university !== undefined && { university: row.university }),
+    ...(row.interests !== undefined && { interests: row.interests }),
   };
 }
 
@@ -59,13 +67,18 @@ export function readProfile(request: Request) {
     const params = new URL(request.url).searchParams;
     const handle = params.get("username");
     const id = params.get("id");
-    if (handle === null && id === null) return json({ profile: await getProfile(user.id) });
+    if (handle === null && id === null) {
+      const profile = await getProfile(user.id);
+      return json(profile ? { profile, relationship: await rpc("moku_profile_relationship", { p_actor: user.id, p_target: user.id }) } : { profile: null });
+    }
     let query = db().from("profiles").select(profileColumns);
     query = handle !== null ? query.eq("username", username.parse(handle)) : query.eq("id", z.uuid().parse(id));
     const { data, error } = await query.maybeSingle();
     checkDatabase(error);
     if (!data) fail(404, "NOT_FOUND", "This profile could not be found.");
-    return json({ profile: profileDto(data) });
+    const relationship = await rpc("moku_profile_relationship", { p_actor: user.id, p_target: data.id });
+    if (relationship?.unavailable) fail(404, "NOT_FOUND", "This profile could not be found.");
+    return json({ profile: profileDto(data), relationship });
   });
 }
 
@@ -88,6 +101,8 @@ export function saveProfile(request: Request) {
       display_name: input.displayName,
       bio: input.bio,
       study_tags: tags,
+      ...(input.university !== undefined && { university: input.university }),
+      ...(input.interests !== undefined && { interests: [...new Set(input.interests)] }),
       updated_at: new Date().toISOString(),
     }, { onConflict: "id" }).select(profileColumns).single();
     if (error?.code === "23505") fail(409, "USERNAME_TAKEN", "That username is already taken.");

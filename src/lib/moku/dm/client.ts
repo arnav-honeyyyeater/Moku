@@ -33,6 +33,8 @@ export const inboxApi = {
     return request<{ messages: DmMessage[]; hasMore: boolean }>(query);
   },
   send: (envelope: DmEnvelope) => request<{ message: DmMessage }>({}, { action: 'send', envelope }),
+  update: (threadId: string, kind: 'respond' | 'ack' | 'typing' | 'mute' | 'receipts', value = true, sequence?: number) =>
+    request<{ saved: boolean }>({}, { action: 'conversation', threadId, kind, value, sequence }),
 };
 
 export function inboxError(error: unknown) {

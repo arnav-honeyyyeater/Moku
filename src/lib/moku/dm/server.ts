@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { db } from '@/lib/moku/server/db';
+import { db, rpc } from '@/lib/moku/server/db';
 import { body as readBody, fail } from '@/lib/moku/server/http';
 import { fromBase64Url } from './crypto';
 import {
@@ -10,14 +10,14 @@ import {
 
 const identityColumns = 'user_id,key_id,public_key';
 const backupColumns = `${identityColumns},version,backup_ciphertext,backup_iv,backup_salt,backup_iterations` as const;
-const threadColumns = 'id,user_a,user_b,created_at,last_message_at';
+const threadColumns = 'id,user_a,user_b,created_at,last_message_at,request_status,requested_by';
 const messageColumns = 'thread_id,seq,client_id,sender_id,recipient_id,sender_key_id,recipient_key_id,version,iv,ciphertext,created_at';
-const profileColumns = 'id,username,display_name';
+const profileColumns = 'id,username,display_name,avatar_path';
 
 type IdentityRow = { user_id: string; key_id: string; public_key: string };
 type BackupRow = IdentityRow & { backup_ciphertext: string; backup_iv: string; backup_salt: string };
-type ThreadRow = { id: string; user_a: string; user_b: string; last_message_at: string | null };
-type ProfileRow = { id: string; username: string; display_name: string };
+type ThreadRow = { id: string; user_a: string; user_b: string; last_message_at: string | null; request_status?: 'pending' | 'accepted' | 'declined'; requested_by?: string | null };
+type ProfileRow = { id: string; username: string; display_name: string; avatar_path?: string | null };
 type MessageRow = {
   thread_id: string; seq: number; client_id: string; sender_id: string; recipient_id: string;
   sender_key_id: string; recipient_key_id: string; iv: string; ciphertext: string; created_at: string;
@@ -76,7 +76,13 @@ function backupIdentity(row: BackupRow): DmIdentity {
 }
 
 function member(row: ProfileRow, identity: IdentityRow | undefined): DmMember {
-  return { id: row.id, username: row.username, displayName: row.display_name, identity: identity ? publicIdentity(identity) : null };
+  return { id: row.id, username: row.username, displayName: row.display_name, avatarUrl: row.avatar_path ? `/api/profile/avatar/${row.id}?v=${row.avatar_path}` : null, identity: identity ? publicIdentity(identity) : null };
+}
+
+async function ensureConnection(userId: string, peerId: string | undefined) {
+  if (!peerId) return;
+  const relationship = await rpc('moku_profile_relationship', { p_actor: userId, p_target: peerId });
+  if (relationship?.unavailable) fail(404, 'thread_missing', 'Conversation not found.');
 }
 
 function message(row: MessageRow): DmMessage {
@@ -136,6 +142,7 @@ export async function findInboxMember(userId: string, username: string) {
   const { data, error } = await db().from('profiles').select(profileColumns).eq('username', lookup).neq('id', userId).maybeSingle();
   if (error) storeError(error.code);
   if (!data) fail(404, 'member_missing', 'No member found with that username.');
+  await ensureConnection(userId, data.id);
   const result = await db().from('dm_identities').select(identityColumns).eq('user_id', data.id).maybeSingle();
   if (result.error) storeError(result.error.code);
   return member(data, result.data ?? undefined);
@@ -146,16 +153,23 @@ async function mapThreads(rows: ThreadRow[], userId: string): Promise<DmThread[]
   const peerId = (row: ThreadRow) => row.user_a === userId ? row.user_b : row.user_a;
   const ids = Array.from(new Set(rows.map(peerId)));
   const client = db();
-  const [profiles, identities] = await Promise.all([
+  const [profiles, identities, summary] = await Promise.all([
     client.from('profiles').select(profileColumns).in('id', ids),
     client.from('dm_identities').select(identityColumns).in('user_id', ids),
+    rpc('moku_dm_summaries', { p_actor: userId, p_threads: rows.map(({ id }) => id) }),
   ]);
   if (profiles.error || identities.error) storeError(profiles.error?.code ?? identities.error?.code);
   const byId = new Map(profiles.data.map((row) => [row.id, row]));
   const byAccount = new Map(identities.data.map((row) => [row.user_id, row]));
   return rows.flatMap((row) => {
     const profile = byId.get(peerId(row));
-    return profile ? [{ id: row.id, peer: member(profile, byAccount.get(profile.id)), lastMessageAt: row.last_message_at }] : [];
+    const membership = summary?.[row.id];
+    return profile && (membership || summary === undefined || summary === null) ? [{
+      id: row.id, peer: member(profile, byAccount.get(profile.id)), lastMessageAt: row.last_message_at,
+      requestStatus: row.request_status ?? 'accepted', requestedBy: row.requested_by ?? null,
+      unread: membership?.unread ?? 0, deliveredSeq: membership?.deliveredSeq ?? 0, readSeq: membership?.readSeq ?? null,
+      muted: membership?.muted ?? false, shareReceipts: membership?.shareReceipts ?? false,
+    }] : [];
   });
 }
 
@@ -172,6 +186,7 @@ export async function startThread(userId: string, peerId: string) {
   const { data, error } = await db().rpc('moku_start_dm', { p_actor: userId, p_peer: peerId })
     .single().overrideTypes<ThreadRow, { merge: false }>();
   if (error?.code === 'P0001') fail(409, 'identity_required', 'Both members need to set up Inbox before starting a conversation.');
+  if (error?.code === 'P0002') fail(404, 'member_missing', 'Member not found.');
   if (error?.code === '22023') fail(400, 'invalid_member', 'Choose another member.');
   if (error || !data) storeError(error?.code);
   const [thread] = await mapThreads([data], userId);
@@ -181,10 +196,11 @@ export async function startThread(userId: string, peerId: string) {
 
 export async function readMessages(userId: string, threadId: string, after?: number, before?: number) {
   if (after !== undefined && before !== undefined) fail(400, 'invalid_cursor', 'Use a single message cursor.');
-  const { data, error } = await db().from('dm_threads').select('id').eq('id', threadId)
+  const { data, error } = await db().from('dm_threads').select('id,user_a,user_b').eq('id', threadId)
     .or(`user_a.eq.${userId},user_b.eq.${userId}`).maybeSingle();
   if (error) storeError(error.code);
   if (!data) fail(404, 'thread_missing', 'Conversation not found.');
+  await ensureConnection(userId, data.user_a === userId ? data.user_b : data.user_a);
   let query = db().from('dm_messages').select(messageColumns).eq('thread_id', threadId);
   if (after !== undefined) query = query.gt('seq', after);
   if (before !== undefined) query = query.lt('seq', before);
@@ -211,6 +227,20 @@ export async function appendMessage(userId: string, input: unknown) {
   if (error?.code === 'P0002') fail(404, 'thread_missing', 'Conversation not found.');
   if (error?.code === 'P0001') fail(409, 'identity_changed', 'An Inbox identity changed. Verify the safety code again.');
   if (error?.code === '23505') fail(409, 'message_conflict', 'This encrypted message conflicts with an existing message.');
+  if (error?.code === '42501') fail(403, 'message_unavailable', 'This conversation cannot receive new messages right now.');
   if (error || !data) storeError(error?.code);
   return message(data);
+}
+
+export async function updateConversation(userId: string, input: Record<string, unknown>) {
+  const threadId = dmUuid(input.threadId);
+  const action = input.kind;
+  if (action !== 'respond' && action !== 'ack' && action !== 'typing' && action !== 'mute' && action !== 'receipts') {
+    fail(400, 'invalid_action', 'Choose a conversation action.');
+  }
+  const sequence = input.sequence;
+  if (action === 'ack' && (typeof sequence !== 'number' || !Number.isInteger(sequence) || sequence < 1 || sequence > 10_000_000)) {
+    fail(400, 'invalid_cursor', 'Invalid message cursor.');
+  }
+  await rpc('moku_dm_activity', { p_actor: userId, p_thread: threadId, p_action: action, p_value: input.value === true, p_seq: action === 'ack' ? sequence : null });
 }

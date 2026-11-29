@@ -386,13 +386,12 @@ export const tests = [
 
         await page.goto(`${ctx.baseUrl}/profile`, { waitUntil: "networkidle" });
         await page.getByRole("button", { name: "Edit profile" }).click();
+        await page.locator("section.moku-profile-editor .moku-avatar-picker input[type='file']").setInputFiles({
+          name: "student.png", mimeType: "image/png", buffer: buildValidPng(24, 24),
+        });
         const [avRes] = await Promise.all([
           page.waitForResponse((r) => r.url().endsWith("/api/profile/avatar") && r.request().method() === "POST"),
-          page.locator("section.moku-profile-editor input[type='file']").setInputFiles({
-            name: "student.png",
-            mimeType: "image/png",
-            buffer: buildValidPng(24, 24),
-          }),
+          page.getByRole("button", { name: "Use photo" }).click(),
         ]);
         assertEqual(avRes.status(), 200, "Student avatar uploaded");
 

@@ -7,5 +7,5 @@ export default async function PostPage({
   params: Promise<{ id: string }>;
 }) {
   const [{ id }, user] = await Promise.all([params, getUser()]);
-  return <PostDetail id={id} viewerId={user?.id} />;
+  return <PostDetail id={id} viewerId={user?.id} inboxEnabled={process.env.DM_ENABLED === "true"} />;
 }

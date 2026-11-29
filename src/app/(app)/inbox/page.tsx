@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import { Inbox } from '@/components/moku/dm/inbox';
+import { NotesRow } from '@/components/moku/notes-row';
 import { getUser } from '@/lib/moku/server/auth';
 
 export const dynamic = 'force-dynamic';
@@ -22,6 +23,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
         </div>
       </header>
       <Inbox key={user.id} accountId={user.id} recipient={recipient} target={target} draft={draft} />
+      <div className="moku-inbox-notes"><NotesRow /></div>
     </div>
   );
 }

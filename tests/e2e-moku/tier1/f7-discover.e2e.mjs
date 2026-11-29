@@ -15,6 +15,7 @@ export const tests = [
       const ctxA = await ctx.client.newJudgeContext("A");
       const ctxB = await ctx.client.newJudgeContext("B");
       try {
+        await cleanup.optIntoPublicFocus(ctx.client, "A");
         const pageB = await ctx.client.newPage(ctxB);
         await pageB.goto(`${ctx.baseUrl}/discover`, { waitUntil: "networkidle" });
 

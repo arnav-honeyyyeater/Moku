@@ -15,13 +15,10 @@ const admin = createClient(url, process.env.SUPABASE_SECRET_KEY, { auth: { persi
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const output = await mkdtemp(join(tmpdir(), "moku-phase3-layouts-"));
 const browser = await resolvePlaywright().chromium.launch({ channel: "chrome" });
-const username = "layout_" + randomBytes(5).toString("hex");
-const email = username + "@example.com";
-const password = randomBytes(24).toString("base64url");
 const pages = ["/", "/auth/login", "/desk", "/feed", "/focus", "/library", "/inbox", "/subjects", "/bookshelf", "/progress", "/profile", "/notifications", "/settings"];
 const metrics = [];
 const failures = [];
-let owner;
+const owners = [];
 
 function ready(page, path) {
   switch (path) {
@@ -38,16 +35,25 @@ function ready(page, path) {
   }
 }
 
-try {
+async function fixture() {
+  const username = "layout_" + randomBytes(5).toString("hex");
+  const email = username + "@example.com";
+  const password = randomBytes(24).toString("base64url");
   const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
   assert.ifError(created.error);
-  owner = created.data.user.id;
+  const owner = created.data.user.id;
+  owners.push(owner);
   assert.ifError((await admin.from("profiles").insert({ id: owner, username, display_name: "Layout rehearsal", study_tags: ["calculus"] })).error);
   assert.ifError((await admin.from("study_tasks").insert({ user_id: owner, title: "Review the chain rule", due_on: "2027-01-09", priority: "high" })).error);
   let cookies = [];
   const client = createServerClient(url, key, { cookies: { getAll: () => cookies, setAll: (items) => { cookies = items; } } });
   assert.ifError((await client.auth.signInWithPassword({ email, password })).error);
+  return cookies.filter(({ value }) => value).map(({ name, value }) => ({ name, value, url: origin, httpOnly: true }));
+}
+
+try {
   for (const theme of ["light", "obsidian"]) {
+    const cookies = await fixture();
     const context = await browser.newContext({ colorScheme: theme === "obsidian" ? "dark" : "light", reducedMotion: "reduce" });
     await context.addInitScript((appearance) => {
       localStorage.setItem("moku:appearance", appearance);
@@ -69,7 +75,7 @@ try {
       const targets = capture ? pages : ["/desk", "/focus", "/library", "/inbox", "/settings"];
       for (const path of targets) {
         if (path === "/") await context.clearCookies();
-        if (path === "/desk") await context.addCookies(cookies.filter(({ value }) => value).map(({ name, value }) => ({ name, value, url: origin, httpOnly: true })));
+        if (path === "/desk") await context.addCookies(cookies);
         const response = await page.goto(origin + path);
         assert.equal(response.status(), 200, path);
         await page.locator("h1").first().waitFor();
@@ -98,5 +104,5 @@ try {
   console.log(`PASS layout and appearance checks at eight sizes. Captures and lab metrics: ${output}`);
 } finally {
   await browser.close();
-  if (owner) assert.ifError((await admin.auth.admin.deleteUser(owner)).error);
+  for (const id of owners) assert.ifError((await admin.auth.admin.deleteUser(id)).error);
 }

@@ -74,7 +74,7 @@ export const tests = [
         await page.getByRole("button", { name: "End session" }).click();
         await page.getByText("Ready to focus", { exact: true }).waitFor();
         await page.goto(`${ctx.baseUrl}/onboarding`, { waitUntil: "networkidle" });
-        await page.waitForURL("**/feed");
+        await page.waitForURL("**/desk");
       } finally {
         if (context) await context.close().catch(() => {});
         const errs = await cleanup.runAll();

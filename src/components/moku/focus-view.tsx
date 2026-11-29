@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useRef,
   useState,
   type FormEvent,
 } from "react";
@@ -17,7 +18,10 @@ import {
   Radio,
   Share2,
   Square,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
+import { studyMinutes, type Subject, type Task } from "@/lib/moku/workspace-types";
 import {
   countdown,
   errorText,
@@ -31,10 +35,23 @@ import { useStudy } from "./study-provider";
 import type { Post, StudyMode } from "./types";
 import "./focus-room.css";
 
-export function FocusView({ initialMode }: { initialMode: StudyMode }) {
+type Environment = "daylight" | "evening" | "obsidian";
+type FocusChoice = { subjects: Subject[]; tasks: Pick<Task, "id" | "title" | "subject_id">[] };
+
+export function FocusView({ initialMode, initialSubject, initialTask }: { initialMode: StudyMode; initialSubject?: string; initialTask?: string }) {
   const { state, remainingMs: sessionTime, error, pending, refresh, start, control } = useStudy();
   const [mode, setMode] = useState(initialMode);
-  const [topic, setTopic] = useState("");
+  const [custom, setCustom] = useState(!modes.some((choice) => choice.value === initialMode));
+  const [length, setLength] = useState(String(studyMinutes(initialMode)?.focus ?? 25));
+  const [restLength, setRestLength] = useState(String(studyMinutes(initialMode)?.rest ?? 5));
+  const [topic, setTopic] = useState<string>();
+  const [taskId, setTaskId] = useState(initialTask ?? "");
+  const [subjectId, setSubjectId] = useState(initialSubject ?? "");
+  const [choices, setChoices] = useState<FocusChoice>();
+  const [environment, setEnvironment] = useState<Environment>("evening");
+  const [ambient, setAmbient] = useState(false);
+  const [ambientError, setAmbientError] = useState(false);
+  const audio = useRef<AudioContext | null>(null);
   const [cardError, setCardError] = useState("");
   const [cardLabel, setCardLabel] = useState("");
   const [cardPending, setCardPending] = useState(false);
@@ -42,11 +59,12 @@ export function FocusView({ initialMode }: { initialMode: StudyMode }) {
   const [zen, setZen] = useState(false);
 
   const session = state?.session;
-  const selected =
-    modes.find((choice) => choice.value === (session?.mode ?? mode)) ??
-    modes[0];
+  const task = choices?.tasks.find((item) => item.id === taskId);
+  const selectedSubject = task?.subject_id ?? subjectId;
+  const selectedMode: StudyMode = custom ? `${Number(length)}/${Number(restLength)}` : mode;
+  const selected = studyMinutes(session?.mode ?? selectedMode) ?? { focus: 25, rest: 5 };
   const paused = session?.status === "paused";
-  const minutes = session?.phase === "break" ? selected.break : selected.focus;
+  const minutes = session?.phase === "break" ? selected.rest : selected.focus;
   const totalMs = minutes * 60_000;
   const remainingMs = session ? sessionTime : totalMs;
   const live = Boolean(
@@ -55,6 +73,17 @@ export function FocusView({ initialMode }: { initialMode: StudyMode }) {
   const published = shared?.istDate === state?.istDate ? shared : undefined;
   const phase = !state ? "loading" : paused ? "paused" : session?.phase ?? "ready";
   const elapsed = Math.min(1, Math.max(0, (totalMs - remainingMs) / totalMs));
+
+  useEffect(() => {
+    const controller = new AbortController();
+    request<FocusChoice>("/api/workspace?view=focus", { signal: controller.signal })
+      .then(setChoices).catch(() => {});
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => () => {
+    if (audio.current) void audio.current.close();
+  }, []);
 
   useEffect(() => {
     if (!zen) return;
@@ -67,7 +96,46 @@ export function FocusView({ initialMode }: { initialMode: StudyMode }) {
 
   function begin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    start(mode, topic);
+    if (!studyMinutes(selectedMode)) return;
+    start(selectedMode, topic ?? task?.title ?? "", {
+      subjectId: choices?.subjects.some((item) => item.id === selectedSubject) ? selectedSubject : undefined,
+      taskId: task?.id,
+    });
+  }
+
+  async function toggleAmbient() {
+    setAmbientError(false);
+    if (audio.current) {
+      const context = audio.current;
+      audio.current = null;
+      setAmbient(false);
+      await context.close();
+      return;
+    }
+    try {
+      const context = new AudioContext();
+      audio.current = context;
+      const buffer = context.createBuffer(1, context.sampleRate * 4, context.sampleRate);
+      const samples = buffer.getChannelData(0);
+      let previous = 0;
+      for (let i = 0; i < samples.length; i++) {
+        previous = (previous + (Math.random() * 2 - 1) * .025) / 1.025;
+        samples[i] = previous * 2 * Math.min(1, i / 512, (samples.length - i - 1) / 512);
+      }
+      const sound = context.createBufferSource();
+      sound.buffer = buffer;
+      sound.loop = true;
+      const gain = context.createGain();
+      gain.gain.value = .24;
+      sound.connect(gain).connect(context.destination);
+      sound.start();
+      await context.resume();
+      if (audio.current === context) setAmbient(true);
+    } catch {
+      if (audio.current) void audio.current.close();
+      audio.current = null;
+      setAmbientError(true);
+    }
   }
 
   async function share(event: FormEvent<HTMLFormElement>) {
@@ -99,15 +167,15 @@ export function FocusView({ initialMode }: { initialMode: StudyMode }) {
         </div>
       </header>
       <div className="moku-focus-grid">
-        <section className="moku-timer-panel" aria-label="Focus timer" data-phase={phase}>
-          <Image
-            src="/quiet-library/evening.webp"
+        <section className="moku-timer-panel" aria-label="Focus timer" data-phase={phase} data-environment={environment}>
+          {environment !== "obsidian" && <Image
+            src={environment === "daylight" ? "/quiet-library/daylight.webp" : "/quiet-library/evening.webp"}
             alt=""
             fill
             priority
             sizes={zen ? "100vw" : "(max-width: 850px) 100vw, 64vw"}
             className="moku-room-photo"
-          />
+          />}
           <div className="moku-timer-top">
             <span>
               <Clock3 size={17} />{" "}
@@ -152,7 +220,7 @@ export function FocusView({ initialMode }: { initialMode: StudyMode }) {
                         ? "Focus time"
                         : "Ready to focus"}
               </span>
-              {session?.phase === "break" && !paused && <span className="moku-block-complete">Focus block complete</span>}
+              {session?.phase === "break" && !paused && <span className="moku-block-complete">Focus block complete <Link href={`/progress?session=${session.id}#session-reflection`}>Reflect on this session</Link></span>}
             </div>
             <div className="moku-room-progress" aria-hidden="true"><span /></div>
           </div>
@@ -169,7 +237,9 @@ export function FocusView({ initialMode }: { initialMode: StudyMode }) {
               )}
             </div>
           )}
-          {session ? (
+          {session?.tableId ? (
+            <div className="moku-timer-active"><p>{session.topic}</p><Link className="moku-button moku-timer-end" href={`/library?table=${session.tableId}`}>Open your study table <ArrowRight size={16} /></Link></div>
+          ) : session ? (
             <div className="moku-timer-active">
               {session.topic && <p>{session.topic}</p>}
               <div className="moku-inline-actions">
@@ -206,8 +276,8 @@ export function FocusView({ initialMode }: { initialMode: StudyMode }) {
                       type="radio"
                       name="study-mode"
                       value={choice.value}
-                      checked={mode === choice.value}
-                      onChange={() => setMode(choice.value)}
+                      checked={!custom && mode === choice.value}
+                      onChange={() => { setMode(choice.value); setCustom(false); }}
                     />
                     <span>
                       <strong>
@@ -217,7 +287,12 @@ export function FocusView({ initialMode }: { initialMode: StudyMode }) {
                     </span>
                   </label>
                 ))}
+                <label className="moku-mode"><input className="sr-only" type="radio" name="study-mode" checked={custom} onChange={() => setCustom(true)} /><span><strong>Custom</strong><small>Set your pace</small></span></label>
               </fieldset>
+              {custom && <div className="moku-focus-fields">
+                <label>Focus minutes<input className="moku-input" type="number" min={5} max={120} required value={length} onChange={(event) => setLength(event.currentTarget.value)} /></label>
+                <label>Break minutes<input className="moku-input" type="number" min={1} max={30} required value={restLength} onChange={(event) => setRestLength(event.currentTarget.value)} /></label>
+              </div>}
               <label htmlFor="moku-topic">
                 Study topic <span>Optional</span>
               </label>
@@ -226,10 +301,18 @@ export function FocusView({ initialMode }: { initialMode: StudyMode }) {
                 id="moku-topic"
                 maxLength={80}
                 placeholder="What are you studying?"
-                value={topic}
+                value={topic ?? task?.title ?? ""}
                 onChange={(event) => setTopic(event.target.value)}
                 disabled={pending}
               />
+              {choices && (choices.subjects.length > 0 || choices.tasks.length > 0) && <div className="moku-focus-fields">
+                <label>Subject<select className="moku-input" value={selectedSubject} onChange={(event) => { setSubjectId(event.currentTarget.value); setTaskId(""); }}>
+                  <option value="">Independent study</option>{choices.subjects.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                </select></label>
+                <label>Task<select className="moku-input" value={task?.id ?? ""} onChange={(event) => { setTaskId(event.currentTarget.value); setTopic(undefined); }}>
+                  <option value="">No task</option>{choices.tasks.filter((item) => !selectedSubject || item.subject_id === selectedSubject || item.id === taskId).map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+                </select></label>
+              </div>}
               <button
                 className="moku-button moku-timer-start"
                 type="submit"
@@ -239,6 +322,13 @@ export function FocusView({ initialMode }: { initialMode: StudyMode }) {
               </button>
             </form>
           )}
+          <div className="moku-environment">
+            <label>Environment<select className="moku-input" value={environment} onChange={(event) => setEnvironment(event.currentTarget.value as Environment)}>
+              <option value="daylight">Daylight</option><option value="evening">Rainy evening</option><option value="obsidian">Obsidian</option>
+            </select></label>
+            <button type="button" className="moku-zen-toggle" aria-pressed={ambient} onClick={() => void toggleAmbient()}>{ambient ? <Volume2 size={16} /> : <VolumeX size={16} />} Ambient sound</button>
+          </div>
+          {ambientError && <p className="moku-timer-error" role="status">Ambient sound is unavailable on this device.</p>}
         </section>
         <section
           className="moku-panel moku-daily"

@@ -5,6 +5,7 @@ import "@/styles/globals.css";
 import "@/styles/shell.css";
 import "@/styles/journal.css";
 import "@/styles/community.css";
+import "@/styles/workspace.css";
 
 const fraunces = localFont({
   src: [

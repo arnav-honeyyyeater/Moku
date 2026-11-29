@@ -10,7 +10,7 @@ import { redirect } from "next/navigation";
 import styles from "./landing.module.css";
 
 export default async function HomePage() {
-  if (await getUser()) redirect("/feed");
+  if (await getUser()) redirect("/desk");
   const signupsOpen = signupsEnabled();
   const entry = signupsOpen ? "/auth/signup" : "/auth/login";
   const entryLabel = signupsOpen ? "Create account" : "Sign in to Moku";

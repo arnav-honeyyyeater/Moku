@@ -142,7 +142,7 @@ export function AuthView({
         setRecoveryRequested(true);
       } else {
         navigating = true;
-        router.replace(step === "reset" ? "/auth/login?reset=success" : "/feed");
+        router.replace(step === "reset" ? "/auth/login?reset=success" : "/desk");
         router.refresh();
       }
     } catch (error) {

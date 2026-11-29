@@ -1,6 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
+import { studyMinutes } from "@/lib/moku/workspace-types";
 import { checkDatabase, db, rpc } from "./db";
 import { body, enforceOrigin, fail, json, route } from "./http";
 import { requireMember } from "./profile";
@@ -9,9 +10,11 @@ import { limit } from "./rate-limit";
 const action = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("start"),
-    mode: z.enum(["25/5", "50/10"]),
+    mode: z.string().refine((value) => studyMinutes(value) !== null, "Enter a valid focus and break length."),
     topic: z.string().trim().max(80).nullish(),
     requestId: z.uuid(),
+    subjectId: z.uuid().nullish(),
+    taskId: z.uuid().nullish(),
   }),
   z.object({
     action: z.enum(["pause", "resume", "end"]),
@@ -54,7 +57,7 @@ export function readStudyHistory(request: Request) {
     for (const row of data ?? []) {
       const day = totals.get(row.focus_ist_date);
       if (!day) continue;
-      const seconds = row.mode === "50/10" ? 3_000 : 1_500;
+      const seconds = (studyMinutes(row.mode)?.focus ?? 25) * 60;
       day.seconds += seconds;
       day.sessions += 1;
       if (recent.length < 4) recent.push({ date: day.date, topic: row.topic as string, seconds });
@@ -69,7 +72,12 @@ export function commandStudy(request: Request) {
     const { user } = await requireMember();
     await limit(request, "write", user.id);
     const input = action.parse(await body(request));
-    const result = await rpc("moku_study_command", {
+    const result = input.action === "start" && (input.subjectId || input.taskId)
+      ? await rpc("moku_start_workspace", {
+        p_actor: user.id, p_request: input.requestId, p_mode: input.mode,
+        p_topic: input.topic || "Focus session", p_subject: input.subjectId ?? null, p_task: input.taskId ?? null,
+      })
+      : await rpc("moku_study_command", {
       p_actor: user.id,
       p_action: input.action,
       ...(input.action === "start"

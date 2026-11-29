@@ -38,6 +38,9 @@
 .moku-timer-panel[data-phase="break"]::before { background-color: #48382356; }
 .moku-timer-panel[data-phase="break"] { --room-accent: #ebc796; }
 .moku-timer-panel[data-phase="paused"] { --room-accent: #ead4b8; }
+.moku-timer-panel[data-environment="obsidian"] { background: #000; border: 1px solid #343c35; }
+.moku-timer-panel[data-environment="obsidian"]::before { background: radial-gradient(ellipse at 20% 54%, #151a15, #000 65%); }
+.moku-timer-panel[data-environment="obsidian"][data-phase="break"]::before { background: radial-gradient(ellipse at 20% 54%, #21190f, #000 65%); }
 .moku-room-photo { position: absolute; z-index: -2; object-fit: cover; object-position: 64% 54%; }
 .moku-timer-panel :focus-visible { outline-color: #fff4d7; }
 
@@ -61,7 +64,13 @@
 .moku-timer-form .moku-input { background: #f8f3e8; color: #222b23; border-color: #eee7d2; }
 :root[data-theme="obsidian"] .moku-timer-form .moku-input { background: var(--surface-elevated); color: var(--ink); border-color: var(--control-line); }
 :root[data-theme="obsidian"] .moku-timer-form .moku-input::placeholder { color: var(--muted); }
-.moku-mode-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-width: 0; }
+.moku-mode-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; min-width: 0; }
+.moku-focus-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.moku-focus-fields label, .moku-environment label { display: grid; min-width: 0; gap: 5px; font-size: 14px; font-weight: 650; }
+.moku-environment { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 14px; max-width: 420px; }
+.moku-environment select { color: #222b23; background: #f8f3e8; min-width: 138px; }
+.moku-environment .moku-zen-toggle { margin-left: 0; }
+.moku-block-complete a { margin-inline-start: 5px; text-decoration: underline; text-underline-offset: 3px; }
 .moku-mode { position: relative; cursor: pointer; display: block; min-width: 0; }
 .moku-mode > span { display: grid; gap: 2px; min-height: 56px; padding: 7px 8px; place-content: center; text-align: center; border: 1px solid #fff4dc9e; border-radius: var(--radius-sm); background: #25362bba; }
 .moku-mode strong { font-weight: 710; }

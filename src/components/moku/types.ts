@@ -55,7 +55,7 @@ export interface Relationship {
   unavailable: boolean;
 }
 
-export type StudyMode = "25/5" | "50/10";
+export type StudyMode = `${number}/${number}`;
 
 export interface StudySession {
   id: string;
@@ -66,6 +66,9 @@ export interface StudySession {
   deadlineAt: string | null;
   remainingMs: number | null;
   revision: number;
+  subjectId?: string | null;
+  taskId?: string | null;
+  tableId?: string | null;
 }
 
 export interface StudyState {
@@ -88,4 +91,6 @@ export interface Note {
 export interface Discovery {
   profile: Profile;
   live: { topic: string | null; deadlineAt: string; mode: StudyMode } | null;
+  activity?: import("@/lib/moku/library-types").Activity | null;
+  sharedInterests?: string[];
 }

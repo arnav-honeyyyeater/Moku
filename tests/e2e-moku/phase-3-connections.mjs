@@ -54,7 +54,7 @@ async function enable(page) {
   const phrase = await page.locator("output").innerText();
   await page.getByLabel("I have saved my recovery phrase").check();
   await page.getByRole("button", { name: "Enable Inbox" }).click();
-  await page.getByRole("heading", { name: "Open a conversation" }).waitFor();
+  await page.getByRole("region", { name: "Conversations" }).waitFor();
   return phrase;
 }
 
@@ -78,6 +78,20 @@ try {
   const a = await open(first, { width: 1440, height: 900 });
   const b = await open(second, { width: 390, height: 720 });
   const c = await open(observer, { width: 768, height: 900 });
+  const intruder = createClient(url, key, authOptions);
+  const credentials = await intruder.auth.signInWithPassword({ email: observer.email, password: observer.password });
+  assert.ifError(credentials.error);
+  await intruder.realtime.setAuth(credentials.data.session.access_token);
+  const privateChannel = intruder.channel(`moku:user:${first.id}`, { config: { private: true } });
+  try {
+    const status = await new Promise((resolve) => privateChannel
+      .on("broadcast", { event: "*" }, () => {})
+      .subscribe((event) => resolve(event), 7000));
+    assert.equal(status, "CHANNEL_ERROR", "The observer cannot subscribe to a different student's activity");
+  } finally {
+    await intruder.removeChannel(privateChannel);
+    intruder.realtime.disconnect();
+  }
   await a.page.goto(origin + "/settings", { waitUntil: "networkidle" });
   await a.page.getByLabel("Appearance").selectOption("obsidian");
   await a.page.reload({ waitUntil: "networkidle" });
@@ -110,6 +124,7 @@ try {
   assert.equal((await api(a.context, `/api/feed/${post.id}/actions`, "PATCH", { action: "accept", commentId: comment.id })).status(), 200);
   assert.equal((await api(b.context, `/api/feed/${post.id}/actions`, "PATCH", { action: "bookmark", value: true })).status(), 200);
   await b.page.goto(origin + "/bookshelf", { waitUntil: "networkidle" });
+  await b.page.getByRole("button", { name: "Saved posts" }).click();
   await b.page.getByRole("link", { name: title }).waitFor();
   const notices = await (await api(b.context, "/api/notifications")).json();
   assert.ok(notices.items.some((item) => item.kind === "accepted"));

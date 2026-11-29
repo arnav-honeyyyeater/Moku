@@ -72,7 +72,7 @@ export const tests = [
         ]);
         assertEqual(loginRes.status(), 200, "POST /api/auth/login status");
 
-        await page.waitForURL(/\/(feed|onboarding)/);
+        await page.waitForURL(/\/(desk|onboarding)/);
         const cookies = await context.cookies(ctx.baseUrl);
         assertCookieFlags(cookies);
 

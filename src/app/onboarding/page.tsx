@@ -6,6 +6,6 @@ import { getProfile } from "@/lib/moku/server/profile";
 export default async function OnboardingPage() {
   const user = await getUser();
   if (!user) redirect("/auth/login");
-  if (await getProfile(user.id)) redirect("/feed");
+  if (await getProfile(user.id)) redirect("/desk");
   return <OnboardingView key={user.id} userId={user.id} />;
 }

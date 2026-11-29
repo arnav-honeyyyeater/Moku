@@ -236,14 +236,14 @@ function Composer({ onPost }: { onPost: (post: Post) => void }) {
   );
 }
 
-export function FeedView({ viewerId, inboxEnabled = false }: { viewerId?: string; inboxEnabled?: boolean }) {
+export function FeedView({ viewerId, inboxEnabled = false, initialFilter = "all", initialTag = "" }: { viewerId?: string; inboxEnabled?: boolean; initialFilter?: "all" | "questions"; initialTag?: string }) {
   const [items, setItems] = useState<Post[]>();
   const [nextCursor, setNextCursor] = useState<string | null>();
   const [retry, setRetry] = useState(0);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
-  const [filter, setFilter] = useState<(typeof feedFilters)[number][0]>("all");
-  const [tag, setTag] = useState("");
+  const [filter, setFilter] = useState<(typeof feedFilters)[number][0]>(initialFilter);
+  const [tag, setTag] = useState(initialTag);
   const [newActivity, setNewActivity] = useState(false);
   const query = new URLSearchParams({ limit: "15", filter, ...(tag ? { tag } : {}) }).toString();
   useMokuRealtime(viewerId ? "moku:discover" : undefined, (payload) => {
@@ -855,6 +855,8 @@ function Comments({
   const [parent, setParent] = useState<Comment>();
   const [pending, setPending] = useState(false);
   const [deletingId, setDeletingId] = useState<string>();
+  const [savedAnswers, setSavedAnswers] = useState<string[]>([]);
+  const [savingAnswer, setSavingAnswer] = useState<string>();
   const [loadingMore, setLoadingMore] = useState(false);
   const [nextCursor, setNextCursor] = useState<string | null>();
   const [error, setError] = useState("");
@@ -988,6 +990,15 @@ function Comments({
             {!comment.parentId && <span className="moku-comment-actions">
               <button className="moku-subtle-link" type="button" onClick={() => { setParent(comment); document.getElementById(`comment-${path}`)?.focus(); }}>Reply in thread</button>
               {onAccept && <button className="moku-subtle-link" type="button" onClick={() => onAccept(acceptedAnswerId === comment.id ? null : comment.id)}>{acceptedAnswerId === comment.id ? "Undo acceptance" : "Accept answer"}</button>}
+              {acceptedAnswerId === comment.id && <button className="moku-subtle-link" type="button" disabled={!!savingAnswer || savedAnswers.includes(comment.id)} onClick={async () => {
+                setSavingAnswer(comment.id);
+                setError("");
+                try {
+                  await request("/api/workspace", json("POST", { action: "entry", kind: "answer", title: `Answer by ${comment.author.displayName}`, answerId: comment.id }));
+                  setSavedAnswers((saved) => [...saved, comment.id]);
+                } catch (cause) { setError(errorText(cause)); }
+                finally { setSavingAnswer(undefined); }
+              }}>{savedAnswers.includes(comment.id) ? "Saved to Bookshelf" : savingAnswer === comment.id ? "Saving…" : "Save answer"}</button>}
             </span>}
           </p>
           {viewerId === comment.author.id && (

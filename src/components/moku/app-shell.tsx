@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, Bell, BookOpen, Bookmark, CircleUserRound, Compass, Ellipsis, Inbox, Settings, Timer } from "lucide-react";
+import { ArrowUpRight, Bell, BookOpen, Bookmark, ChartNoAxesColumn, CircleUserRound, Compass, Ellipsis, House, Inbox, Notebook, Settings, Timer } from "lucide-react";
 import { Brand } from "./brand";
 import { countdown, request } from "./client";
 import { PersonAvatar } from "./person-avatar";
@@ -12,6 +12,7 @@ import { useStudy } from "./study-provider";
 import type { Profile } from "./types";
 
 const destinations = [
+  { href: "/desk", label: "My Desk", mobile: "Desk", icon: House },
   { href: "/feed", label: "Feed", mobile: "Feed", icon: BookOpen },
   { href: "/focus", label: "Focus", mobile: "Focus", icon: Timer },
   { href: "/library", label: "Library", mobile: "Library", icon: Compass },
@@ -19,7 +20,9 @@ const destinations = [
 ] as const;
 
 const secondary = [
+  { href: "/subjects", label: "Subjects", icon: Notebook },
   { href: "/bookshelf", label: "Bookshelf", icon: Bookmark },
+  { href: "/progress", label: "Progress", icon: ChartNoAxesColumn },
   { href: "/notifications", label: "Notifications", icon: Bell },
   { href: "/profile", label: "My profile", icon: CircleUserRound },
   { href: "/settings", label: "Settings", icon: Settings },
@@ -100,7 +103,7 @@ export function AppShell({
         Skip to content
       </a>
       <aside className="moku-sidebar">
-        <Brand href="/feed" />
+        <Brand href="/desk" />
         <nav className="moku-side-nav" aria-label="Main navigation">
           {visible.map(({ href, label, icon: Icon }) => (
             <Link
@@ -129,7 +132,7 @@ export function AppShell({
       </aside>
       <div className="moku-app-body" ref={appBody}>
         <header className="moku-mobile-head">
-          <Brand href="/feed" />
+          <Brand href="/desk" />
           <div className="moku-mobile-account">
             <Link href="/profile" aria-label="My profile"><PersonAvatar size="sm" person={profile} /></Link>
             <details className="moku-mobile-more" ref={more} onKeyDown={(event) => {

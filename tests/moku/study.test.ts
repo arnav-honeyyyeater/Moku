@@ -85,7 +85,7 @@ describe("study server", () => {
 
       const badMode = await commandStudy(
         makeRequest("/api/study", {
-          json: { action: "start", mode: "90/15", requestId: REQUEST_ID },
+          json: { action: "start", mode: "121/15", requestId: REQUEST_ID },
         }),
       );
       expect(badMode.status).toBe(400);

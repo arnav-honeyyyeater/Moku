@@ -5,7 +5,8 @@ import { ApiError, errorText, json, request } from "./client";
 import { useMokuRealtime } from "./realtime";
 import type { StudyMode, StudyState } from "./types";
 
-type Start = { action: "start"; mode: StudyMode; topic: string; requestId: string };
+type FocusLinks = { subjectId?: string; taskId?: string };
+type Start = FocusLinks & { action: "start"; mode: StudyMode; topic: string; requestId: string };
 type Control = { action: "pause" | "resume" | "end"; sessionId: string; revision: number };
 
 const StudyContext = createContext<{
@@ -14,7 +15,7 @@ const StudyContext = createContext<{
   pending: boolean;
   error: string;
   refresh: (showError?: boolean) => Promise<void>;
-  start: (mode: StudyMode, topic: string) => void;
+  start: (mode: StudyMode, topic: string, links?: FocusLinks) => void;
   control: (action: Control["action"]) => void;
 } | null>(null);
 
@@ -129,12 +130,13 @@ export function StudyProvider({ userId, children }: { userId: string; children: 
     }
   }
 
-  function start(mode: StudyMode, topic: string) {
+  function start(mode: StudyMode, topic: string, links: FocusLinks = {}) {
     const trimmed = topic.trim();
-    if (startAttempt.current?.topic !== trimmed || startAttempt.current?.mode !== mode) {
-      startAttempt.current = { action: "start", mode, topic: trimmed, requestId: crypto.randomUUID() };
+    const attempt = startAttempt.current;
+    if (!attempt || attempt.topic !== trimmed || attempt.mode !== mode || attempt.subjectId !== links.subjectId || attempt.taskId !== links.taskId) {
+      startAttempt.current = { action: "start", mode, topic: trimmed, requestId: crypto.randomUUID(), ...links };
     }
-    void change(startAttempt.current);
+    void change(startAttempt.current!);
   }
 
   function control(action: Control["action"]) {

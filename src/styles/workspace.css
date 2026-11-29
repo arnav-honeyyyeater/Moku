@@ -1,0 +1,92 @@
+.moku-desk { width: min(100%, 1180px); margin-inline: auto; }
+.moku-desk-hero {
+  min-height: clamp(220px, 29vw, 310px);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  padding: clamp(22px, 5vw, 56px);
+  background: #18271e;
+  color: #fffdf4;
+  border-radius: var(--radius);
+}
+.moku-desk-hero > img { z-index: -2; object-fit: cover; object-position: 66% 59%; }
+.moku-desk-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #0e2116ef, #11251ac2 41%, #11251a3b 82%), linear-gradient(0deg, #101c13a8, transparent 52%); }
+.moku-desk-intro { min-width: 0; }
+.moku-desk-intro h1 { font: 540 clamp(2.65rem, 6.5vw, 5rem)/.97 var(--display); letter-spacing: -.065em; margin: 0 0 11px; }
+.moku-desk-intro p { margin: 0 0 20px; max-width: 36ch; color: #f0eddf; }
+.moku-desk-intro .moku-button { background: #e6eddb; color: #1c3426; border-color: #e6eddb; }
+.moku-desk-intro .moku-button:hover { background: #fffdf4; color: #1c3426; }
+.moku-desk-ornament { margin: 0; display: grid; justify-items: center; padding: 10px; gap: 5px; color: #fffdf4; font-size: .78rem; text-align: center; }
+.moku-desk-ornament svg { filter: drop-shadow(0 2px 8px #14261d); }
+.moku-desk-layout { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(230px, 1fr); align-items: start; gap: clamp(18px, 3vw, 38px); margin-top: 24px; }
+.moku-desk-layout > *, .moku-desk-context { min-width: 0; }
+.moku-desk-context { display: grid; gap: 12px; }
+.moku-work-section { min-width: 0; margin-bottom: 20px; padding: clamp(14px, 2.5vw, 25px); border: 1px solid var(--line); background: var(--panel); border-radius: var(--radius); }
+.moku-work-section h2 { margin: 0 0 12px; font: 550 clamp(1.42rem, 3vw, 1.85rem)/1.06 var(--display); letter-spacing: -.032em; }
+.moku-work-section > p { overflow-wrap: anywhere; }
+.moku-desk-context .moku-work-section { margin: 0; }
+.moku-desk-context .moku-work-section > .moku-subtle-link { display: flex; width: fit-content; }
+.moku-work-heading { display: flex; flex-wrap: wrap; gap: 9px 15px; align-items: center; justify-content: space-between; margin-bottom: 15px; }
+.moku-work-heading h2 { margin: 0; }
+.moku-work-editor { padding: 13px; margin-block: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
+.moku-work-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; row-gap: 10px; }
+.moku-work-fields label, .moku-work-editor label { display: grid; gap: 5px; min-width: 0; }
+.moku-task-list, .moku-subject-index, .moku-subject-rail, .moku-entry-list, .moku-deadlines, .moku-division-list { list-style: none; margin: 12px 0 0; padding: 0; }
+.moku-task-list > li, .moku-entry-list > li { display: grid; gap: 7px; padding: 13px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.moku-task-list > li { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
+.moku-task-list .moku-muted { grid-column: 1/-1; margin: 0 0 0 26px; font-size: .83rem; }
+.moku-task-check { display: grid; place-items: center; width: 35px; height: 35px; background: var(--paper); color: var(--muted); border: 1px solid var(--control-line); border-radius: var(--radius-sm); }
+.moku-task-check[aria-pressed="true"] { background: var(--green); color: var(--on-primary); }
+.moku-task-list [data-complete] strong { text-decoration: line-through; }
+.moku-task-list li > div > small { display: block; color: var(--muted); }
+.moku-task-actions { display: flex; align-items: center; justify-content: end; flex-wrap: wrap; gap: 2px 8px; }
+.moku-task-actions button { min-height: 36px; }
+.moku-task-actions button[aria-label] { display: inline-grid; place-items: center; min-width: 34px; }
+.moku-goal-meter { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 9px; margin: 0 0 12px; font-size: .88rem; }
+.moku-goal-meter progress { grid-column: 1 / -1; width: 100%; height: 10px; accent-color: var(--green); }
+.moku-goal-meter > div { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; }
+.moku-deadlines li, .moku-division-list li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: baseline; border-top: 1px solid var(--line); padding: 8px 0; }
+.moku-deadlines time { color: var(--muted); white-space: nowrap; font-size: .82rem; }
+.moku-deadlines a { overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: 3px; }
+.moku-subject-index { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+.moku-subject-index li { --subject-color: var(--sage); border: 1px solid var(--line); border-inline-start: 3px solid var(--subject-color); border-radius: var(--radius-sm); background: var(--panel); }
+.moku-subject-index [data-color="amber"] { --subject-color: #ba9254; }
+.moku-subject-index [data-color="slate"] { --subject-color: #849fb1; }
+.moku-subject-index [data-color="berry"] { --subject-color: #b48499; }
+.moku-subject-index a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 11px; padding: 14px 11px; align-items: center; overflow-wrap: anywhere; }
+.moku-subject-index a:hover { background: var(--green-soft); }
+.moku-subject-index p { color: var(--muted); margin: 2px 0 0; font-size: .85rem; }
+.moku-subject-rail { display: flex; gap: 7px; flex-wrap: wrap; }
+.moku-subject-rail a { display: block; border: 1px solid var(--line); border-radius: 100px; padding: 5px 10px; overflow-wrap: anywhere; }
+.moku-subject-controls { margin-bottom: 16px; }
+.moku-entry-list li > div:first-child { display: flex; gap: 8px; align-items: baseline; }
+.moku-entry-list li > p { white-space: pre-wrap; margin: 0; color: var(--muted); }
+.moku-entry-list svg { flex: none; }
+.moku-progress-totals { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.moku-progress-totals > div { display: grid; gap: 6px; padding: 14px; background: var(--green-soft); border: 1px solid var(--line); border-radius: var(--radius); }
+.moku-progress-totals strong { font: 560 2.2rem/1 var(--display); color: var(--green-strong); }
+.moku-progress-calendar { list-style: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 0; margin: 0; gap: 4px; }
+.moku-progress-calendar li { min-height: 44px; display: grid; place-content: center; text-align: center; gap: 2px; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); font-size: clamp(.63rem, 1.5vw, .79rem); hyphens: none; }
+.moku-progress-calendar li[data-studied] { border-color: var(--control-line); color: var(--green-strong); background: var(--green-soft); }
+.moku-division-list li { grid-template-columns: minmax(0, 1fr) auto; }
+.moku-desk-items { display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; }
+.moku-desk-items legend { margin-bottom: 8px; }
+.moku-desk-items label { display: flex; align-items: center; border: 1px solid var(--line); border-radius: var(--radius-sm); min-height: 42px; padding: 6px; gap: 6px; font-size: .84rem; }
+.moku-desk-items label[data-locked] { color: var(--muted); }
+.moku-desk-items input { accent-color: var(--green); }
+.moku-desk-items small { display: block; }
+@media (max-width: 760px) {
+  .moku-desk-layout { grid-template-columns: minmax(0, 1fr); margin-top: 16px; gap: 0; }
+  .moku-desk-context { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .moku-desk-hero > img { object-position: 64% center; }
+  .moku-desk-hero::after { background: linear-gradient(90deg, #0e2116e6, #11251a75); }
+}
+@media (max-width: 420px) {
+  .moku-desk-context, .moku-subject-index { grid-template-columns: minmax(0, 1fr); }
+  .moku-task-list > li { grid-template-columns: auto minmax(0, 1fr); }
+  .moku-task-actions { grid-column: 2; justify-content: flex-start; }
+  .moku-work-fields { gap: 8px; }
+}

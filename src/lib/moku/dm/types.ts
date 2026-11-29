@@ -65,3 +65,17 @@ export type DmMessage = DmEnvelope & {
 export type DmDeviceIdentity = DmPublicIdentity & {
   privateKey: CryptoKey;
 };
+
+export type DmGroupMember = DmMember & { state: 'active' | 'invited' };
+export type DmGroup = {
+  id: string;
+  name: string;
+  ownerId: string;
+  revision: number;
+  state: 'active' | 'invited';
+  lastMessageAt: string | null;
+  unread: number;
+  members: DmGroupMember[];
+};
+
+export type DmGroupMessage = DmMessage & { sender: DmMember };

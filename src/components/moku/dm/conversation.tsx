@@ -2,35 +2,25 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, LockKeyhole, Send } from 'lucide-react';
-import { inboxApi, inboxError } from '@/lib/moku/dm/client';
+import { ChevronLeft, CornerUpLeft, Ellipsis, Heart, LockKeyhole, Send } from 'lucide-react';
+import { inboxApi, inboxError, uploadEncryptedFile } from '@/lib/moku/dm/client';
+import { contentOf, encodeContent } from '@/lib/moku/dm/content';
 import { decryptMessage, encryptMessage, safetyCode } from '@/lib/moku/dm/crypto';
 import { discardEnvelope, loadOutbox, loadSafetyPin, retainEnvelope, saveSafetyPin } from '@/lib/moku/dm/device';
+import { encryptFile } from '@/lib/moku/dm/file-crypto';
 import { json, request } from '@/components/moku/client';
+import { PersonAvatar } from '@/components/moku/person-avatar';
 import type { DmDeviceIdentity, DmEnvelope, DmMessage, DmPublicIdentity, DmThread } from '@/lib/moku/dm/types';
+import { AttachmentPicker, MessageAttachment } from './attachment';
 import styles from './inbox.module.css';
 
 type DecryptedMessage = DmMessage & { text: string | null };
-const formatPrefix = '\u001eMoku:';
-
-type Content = { text: string; reply?: string } | { reaction: string; value: boolean };
-
-function contentOf(text: string | null): Content {
-  if (text?.startsWith(formatPrefix)) {
-    try {
-      const value = JSON.parse(text.slice(formatPrefix.length));
-      if (typeof value?.text === 'string' && typeof value.reply === 'string') return { text: value.text, reply: value.reply };
-      if (typeof value?.reaction === 'string' && typeof value.value === 'boolean') return { reaction: value.reaction, value: value.value };
-    } catch { /* Existing text remains readable. */ }
-  }
-  return { text: text ?? 'This message could not be decrypted.' };
-}
 
 function timeLabel(timestamp: string) {
   return new Date(timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 }
 
-export function Conversation({ thread, device, refresh, delivered, close, onThreadChange, typing, initialText }: {
+export function Conversation({ thread, device, refresh, delivered, close, onThreadChange, typing, initialText, mediaEnabled, onVerified }: {
   thread: DmThread;
   device: DmDeviceIdentity;
   refresh: number;
@@ -39,6 +29,8 @@ export function Conversation({ thread, device, refresh, delivered, close, onThre
   onThreadChange: () => Promise<void>;
   typing?: boolean;
   initialText?: string;
+  mediaEnabled: boolean;
+  onVerified: () => void;
 }) {
   const peerUserId = thread.peer.identity?.userId;
   const peerKeyId = thread.peer.identity?.keyId;
@@ -50,6 +42,7 @@ export function Conversation({ thread, device, refresh, delivered, close, onThre
   const [showCode, setShowCode] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [acting, setActing] = useState(false);
+  const menu = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
     if (!peer) return;
@@ -68,6 +61,7 @@ export function Conversation({ thread, device, refresh, delivered, close, onThre
       await saveSafetyPin(device.userId, peer.userId, trust.code);
       setTrust({ ...trust, verified: true, changed: false });
       setShowCode(false);
+      onVerified();
     } catch (error) {
       setIssue(inboxError(error));
     } finally {
@@ -79,6 +73,7 @@ export function Conversation({ thread, device, refresh, delivered, close, onThre
     if (acting) return;
     setActing(true);
     setIssue('');
+    if (menu.current) menu.current.open = false;
     try {
       if (kind === 'block' || kind === 'report') {
         await request(`/api/connections/${thread.peer.id}`, json('PATCH', kind === 'block' ? { action: kind, value } : { action: kind, reason }));
@@ -97,43 +92,50 @@ export function Conversation({ thread, device, refresh, delivered, close, onThre
     <section className={styles.conversation} aria-label={`Conversation with ${thread.peer.displayName}`}>
       <header className={styles.conversationHead}>
         <button type="button" className={styles.back} onClick={close} aria-label="Back to conversations"><ChevronLeft aria-hidden size={22} /></button>
-        <div>
+        <PersonAvatar person={thread.peer} size="sm" />
+        <div className={styles.conversationTitle}>
           <h2><Link href={`/u/${thread.peer.username}`}>{thread.peer.displayName}</Link></h2>
           <p>@{thread.peer.username}</p>
         </div>
-        {trust?.verified && <button type="button" className={styles.verified} aria-expanded={showCode}
-          onClick={() => setShowCode(!showCode)}><LockKeyhole aria-hidden size={14} /> Verified</button>}
+        {trust?.verified && <button type="button" className={styles.verified} aria-expanded={showCode} aria-label="Verified"
+          title="Verified safety code" onClick={() => setShowCode(!showCode)}><LockKeyhole size={16} aria-hidden="true" /></button>}
+        <details className={styles.conversationMenu} ref={menu} onKeyDown={(event) => {
+          if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); }
+        }}>
+          <summary aria-label="Conversation settings"><Ellipsis size={21} aria-hidden="true" /></summary>
+          <div>
+            <button type="button" disabled={acting} onClick={() => void change('mute', !thread.muted)}>{thread.muted ? 'Unmute' : 'Mute'}</button>
+            <button type="button" aria-pressed={!!thread.shareReceipts} disabled={acting} onClick={() => void change('receipts', !thread.shareReceipts)}>Share read receipts</button>
+            <button type="button" disabled={acting} onClick={() => { if (window.confirm(`Block ${thread.peer.displayName}?`)) void change('block'); }}>Block</button>
+            <button type="button" disabled={acting} onClick={() => { const why = window.prompt('Why are you reporting this member?'); if (why?.trim()) void change('report', true, why); }}>Report</button>
+          </div>
+        </details>
       </header>
       {issue && <p role="alert" className="moku-error">{issue}</p>}
-      {(incoming || intro || thread.requestStatus === 'declined') && <div className={styles.safety}>
-        <p>{incoming ? 'This member requested a conversation.' : intro ? 'Waiting for this member to accept your request. You can send one introduction.' : 'This request was declined.'}</p>
+      {trust?.verified && (incoming || intro || thread.requestStatus === 'declined') && <div className={styles.requestNotice}>
+        <p>{incoming ? 'Message request' : intro ? thread.lastMessageAt ? 'Waiting for them to accept.' : 'Send a note to introduce yourself.' : 'This request was declined.'}</p>
         {incoming && <div className="moku-inline-actions"><button className="moku-button moku-button--primary" type="button" disabled={acting} onClick={() => void change('respond')}>Accept request</button>
           <button className="moku-button" type="button" disabled={acting} onClick={() => void change('respond', false)}>Decline</button></div>}
       </div>}
-      <details className="moku-post-more"><summary>Conversation settings</summary><div className="moku-inline-actions">
-        <button type="button" className="moku-subtle-link" disabled={acting} onClick={() => void change('mute', !thread.muted)}>{thread.muted ? 'Unmute' : 'Mute'}</button>
-        <button type="button" className="moku-subtle-link" aria-pressed={!!thread.shareReceipts} disabled={acting} onClick={() => void change('receipts', !thread.shareReceipts)}>Share read receipts</button>
-        <button type="button" className="moku-subtle-link" disabled={acting} onClick={() => { if (window.confirm(`Block ${thread.peer.displayName}?`)) void change('block'); }}>Block</button>
-        <button type="button" className="moku-subtle-link" disabled={acting} onClick={() => { const why = window.prompt('Why are you reporting this member?'); if (why?.trim()) void change('report', true, why); }}>Report</button>
-      </div></details>
       {!peer ? <p className={styles.notice}>This member needs to set up Inbox before you can exchange messages.</p>
         : !trust ? <p className={styles.notice} role="status">Checking safety code…</p>
         : (!trust.verified || showCode) && (
           <div className={styles.safety}>
-            <h3>{trust.changed ? 'Safety code changed' : 'Safety code'}</h3>
+            <h3>{trust.changed ? 'Safety code changed' : trust.verified ? 'Safety code' : `Verify ${thread.peer.displayName}`}</h3>
             <p>{trust.verified ? 'You verified this code on this browser.'
-              : 'Compare this code in person or on a trusted call. Continue only if all eight groups match.'}</p>
+              : 'Check this code together in person or on a trusted call.'}</p>
             <output className={styles.code}>{trust.code}</output>
             {!trust.verified && <button type="button" className="moku-button moku-button--primary" disabled={verifying}
               onClick={() => void verify()}>The codes match</button>}
           </div>
         )}
-      {peer && trust?.verified && <MessagePane thread={thread} device={device} peer={peer} refresh={refresh} delivered={delivered} typing={typing} initialText={initialText} canSend={canSend} />}
+      {peer && trust?.verified && <MessagePane thread={thread} device={device} peer={peer} refresh={refresh} delivered={delivered} typing={typing}
+        initialText={initialText} canSend={canSend} allowAttachments={mediaEnabled && !intro && !incoming} />}
     </section>
   );
 }
 
-function MessagePane({ thread, device, peer, refresh, delivered, typing, initialText, canSend }: {
+function MessagePane({ thread, device, peer, refresh, delivered, typing, initialText, canSend, allowAttachments }: {
   thread: DmThread;
   device: DmDeviceIdentity;
   peer: DmPublicIdentity;
@@ -142,11 +144,13 @@ function MessagePane({ thread, device, peer, refresh, delivered, typing, initial
   typing?: boolean;
   initialText?: string;
   canSend: boolean;
+  allowAttachments: boolean;
 }) {
   const threadId = thread.id;
   const [messages, setMessages] = useState<DecryptedMessage[]>([]);
   const [pending, setPending] = useState<DmEnvelope[]>([]);
   const [draft, setDraft] = useState(initialText ?? '');
+  const [file, setFile] = useState<File>();
   const [reply, setReply] = useState<DecryptedMessage>();
   const [issue, setIssue] = useState('');
   const [loadIssue, setLoadIssue] = useState('');
@@ -158,6 +162,7 @@ function MessagePane({ thread, device, peer, refresh, delivered, typing, initial
   const syncing = useRef(false);
   const resync = useRef(false);
   const scroll = useRef<HTMLDivElement>(null);
+  const composer = useRef<HTMLTextAreaElement>(null);
   const atBottom = useRef(true);
   const lastTyping = useRef(0);
   const lastAcknowledged = useRef(0);
@@ -287,19 +292,26 @@ function MessagePane({ thread, device, peer, refresh, delivered, typing, initial
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canSend || !draft.trim()) return;
-    await sendContent(reply ? `${formatPrefix}${JSON.stringify({ text: draft, reply: reply.clientId })}` : draft, true);
+    if (!canSend || (!draft.trim() && !(file && allowAttachments))) return;
+    await sendContent({ text: draft, reply: reply?.clientId }, true, allowAttachments ? file : undefined);
   }
 
-  async function sendContent(text: string, clearDraft = false) {
+  async function sendContent(content: Parameters<typeof encodeContent>[0], clearDraft = false, attached?: File) {
     if (sending || !canSend) return;
     setSending(true);
     setIssue('');
     try {
-      const envelope = await encryptMessage(text, threadId, device, peer);
+      const clientId = crypto.randomUUID();
+      let media;
+      if (attached && 'text' in content) {
+        media = await encryptFile(attached, { threadId, senderId: device.userId, id: clientId });
+        content = { ...content, attachment: media.attachment };
+      }
+      const envelope = await encryptMessage(encodeContent(content), threadId, device, peer, clientId);
+      if (media) await uploadEncryptedFile(clientId, threadId, media.ciphertext);
       await retainEnvelope(envelope);
       setPending((current) => [...current, envelope]);
-      if (clearDraft) { setDraft(''); setReply(undefined); }
+      if (clearDraft) { setDraft(''); setReply(undefined); setFile(undefined); }
       await deliver(envelope);
     } catch (error) {
       setIssue(inboxError(error));
@@ -318,6 +330,7 @@ function MessagePane({ thread, device, peer, refresh, delivered, typing, initial
     reactions.set(message.payload.reaction, authors);
   }
   const textMessages = contents.filter((message) => 'text' in message.payload);
+  const lastSent = textMessages.findLast((message) => message.senderId === device.userId);
 
   async function retry(envelope: DmEnvelope) {
     if (sending) return;
@@ -365,13 +378,18 @@ function MessagePane({ thread, device, peer, refresh, delivered, typing, initial
               {(!previous || day !== new Date(previous.createdAt).toLocaleDateString()) && <li className={styles.dateSeparator}>{day}</li>}
               <li className={mine ? styles.mine : styles.theirs}>
                 {body.reply && <blockquote>{quoted && 'text' in quoted.payload ? quoted.payload.text.slice(0, 100) : 'Earlier message'}</blockquote>}
-                <p>{/^\/(?:posts\/|library\?table=)[a-f0-9-]{36}$/.test(body.text) ? <Link href={body.text}>{body.text.startsWith('/posts') ? 'Open shared post' : 'Open study table'}</Link> : body.text}</p>
-                <time dateTime={message.createdAt}><span className={styles.visuallyHidden}>{mine ? 'You, ' : 'Received, '}</span>{timeLabel(message.createdAt)}</time>
-                {mine && <small> · {thread.readSeq && thread.readSeq >= message.seq ? 'Read' : (thread.deliveredSeq ?? 0) >= message.seq ? 'Delivered' : 'Sent'}</small>}
-                {canSend && thread.requestStatus !== 'pending' && <div className={styles.messageActions}>
-                  <button type="button" onClick={() => setReply(message)}>Reply</button>
-                  <button type="button" aria-label="Heart message" aria-pressed={hearted} disabled={sending} onClick={() => void sendContent(`${formatPrefix}${JSON.stringify({ reaction: message.clientId, value: !hearted })}`)}>♥ {reactions.get(message.clientId)?.size || ''}</button>
-                </div>}
+                {body.text && <p>{/^\/(?:posts\/|library\?table=)[a-f0-9-]{36}$/.test(body.text) ? <Link href={body.text}>{body.text.startsWith('/posts') ? 'Open shared post' : 'Open study table'}</Link> : body.text}</p>}
+                {body.attachment && <MessageAttachment file={body.attachment} threadId={threadId} senderId={message.senderId} clientId={message.clientId} />}
+                <div className={styles.messageMeta}>
+                  <time dateTime={message.createdAt}><span className={styles.visuallyHidden}>{mine ? 'You, ' : 'Received, '}</span>{timeLabel(message.createdAt)}</time>
+                  {message.seq === lastSent?.seq && <small>{thread.readSeq && thread.readSeq >= message.seq ? 'Read' : (thread.deliveredSeq ?? 0) >= message.seq ? 'Delivered' : 'Sent'}</small>}
+                  {canSend && thread.requestStatus !== 'pending' && <div className={styles.messageActions}>
+                    <button type="button" aria-label="Reply to message" title="Reply" onClick={() => { setReply(message); composer.current?.focus(); }}><CornerUpLeft size={15} aria-hidden="true" /></button>
+                    <button type="button" aria-label="Heart message" title="Heart" aria-pressed={hearted} disabled={sending} onClick={() => void sendContent({ reaction: message.clientId, value: !hearted })}>
+                      <Heart size={15} fill={hearted ? 'currentColor' : 'none'} aria-hidden="true" /> {reactions.get(message.clientId)?.size || ''}
+                    </button>
+                  </div>}
+                </div>
               </li>
             </Fragment>;
           })}
@@ -389,15 +407,16 @@ function MessagePane({ thread, device, peer, refresh, delivered, typing, initial
       {reply && <div className={styles.replyPreview}>Replying to <span>{reply.text?.slice(0, 80)}</span> <button type="button" className="moku-subtle-link" onClick={() => setReply(undefined)}>Cancel</button></div>}
       {canSend && <form className={styles.composer} onSubmit={send}>
         <label className={styles.visuallyHidden} htmlFor="encrypted-message">Encrypted message</label>
-        <textarea id="encrypted-message" className="moku-input" rows={2} maxLength={2000}
-          placeholder="Write an encrypted message" value={draft} onChange={(event) => {
+        {allowAttachments && <AttachmentPicker file={file} disabled={sending} onSelect={setFile} onError={setIssue} />}
+        <textarea ref={composer} id="encrypted-message" className="moku-input" rows={2} maxLength={2000}
+          placeholder="Write a message" value={draft} onChange={(event) => {
             setDraft(event.currentTarget.value);
             if (thread.requestStatus !== 'pending' && event.currentTarget.value.trim() && Date.now() - lastTyping.current > 5500) {
               lastTyping.current = Date.now();
               void inboxApi.update(threadId, 'typing').catch(() => {});
             }
           }} />
-        <button type="submit" className="moku-button moku-button--primary" disabled={!draft.trim() || sending}>
+        <button type="submit" className="moku-button moku-button--primary" disabled={(!draft.trim() && !file) || sending}>
           <Send size={15} aria-hidden /> <span>Send</span>
         </button>
       </form>}

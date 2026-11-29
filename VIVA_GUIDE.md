@@ -36,9 +36,11 @@ All participants use a common Postgres deadline and retain credit after the bloc
 
 Verified sessions, server-side authorization, origin checks, rate limits and database permissions protect app routes. Inbox encryption and the separate recovery phrase provide the message and identity boundary.
 
+Conversation previews open on the verified device. Photo and PDF keys are included in encrypted messages while the files stay encrypted in private storage. Groups write a separate encrypted copy for each active member at the current membership revision.
+
 ## How was it tested?
 
-[Testing](TESTING.md) records the local commands, isolated browser cases, accessibility checks, and lab performance. The feedback plan records student outcomes when genuine participants are available.
+[Testing](TESTING.md) records the local commands, isolated browser cases, accessibility checks, and lab performance.
 
 ## How does the release work?
 
@@ -46,4 +48,4 @@ Vercel builds a Git commit and associates it with the production domain. Protect
 
 ## What is still needed?
 
-The study pilot and representative field performance still need data. Group messaging and encrypted message attachments require their own security validation.
+The project owner skipped the student pilot for this release. Representative field performance still requires real sessions.

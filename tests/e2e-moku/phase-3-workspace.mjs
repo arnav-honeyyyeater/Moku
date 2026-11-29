@@ -90,7 +90,13 @@ try {
   await page.getByLabel("Environment").selectOption("obsidian");
   assert.equal(await page.locator(".moku-timer-panel").getAttribute("data-environment"), "obsidian");
   await page.getByRole("button", { name: "Zen mode" }).click();
-  await page.keyboard.press("Escape");
+  if (await page.evaluate(() => document.fullscreenEnabled)) {
+    await page.waitForFunction(() => document.fullscreenElement?.classList.contains("moku-focus-page"));
+    await page.getByRole("button", { name: "Exit Zen" }).click();
+    await page.waitForFunction(() => document.fullscreenElement === null);
+  } else {
+    await page.keyboard.press("Escape");
+  }
   await page.getByRole("button", { name: "Zen mode" }).waitFor();
   await page.getByRole("button", { name: "Ambient sound" }).click();
   await page.waitForFunction(() => document.querySelector(".moku-environment button")?.getAttribute("aria-pressed") === "true");

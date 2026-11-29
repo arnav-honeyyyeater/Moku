@@ -148,6 +148,24 @@ export async function findInboxMember(userId: string, username: string) {
   return member(data, result.data ?? undefined);
 }
 
+export async function searchInboxPeople(actor: string, input: string) {
+  const query = input.trim().replace(/^@/, '');
+  if (query.length < 2 || query.length > 48) return [];
+  const candidates: ProfileRow[] = await rpc('moku_dm_people', { p_actor: actor, p_query: query });
+  if (!candidates?.length) return [];
+  const result = await db().from('dm_identities').select(identityColumns).in('user_id', candidates.map(({ id }) => id));
+  if (result.error) storeError(result.error.code);
+  const identities = new Map(result.data.map((row) => [row.user_id, row]));
+  return candidates.map((profile) => member(profile, identities.get(profile.id)));
+}
+
+export async function inboxPreviews(actor: string, threads: string[]) {
+  if (!threads.length) return [];
+  if (threads.length > 15) fail(400, 'invalid_requests', 'Choose up to 15 conversations.');
+  const rows: MessageRow[] = await rpc('moku_dm_previews', { p_actor: actor, p_threads: threads.map(dmUuid) });
+  return (rows ?? []).map(message);
+}
+
 async function mapThreads(rows: ThreadRow[], userId: string): Promise<DmThread[]> {
   if (!rows.length) return [];
   const peerId = (row: ThreadRow) => row.user_a === userId ? row.user_b : row.user_a;
@@ -210,15 +228,19 @@ export async function readMessages(userId: string, threadId: string, after?: num
   return { messages: after === undefined ? page.reverse() : page, hasMore: result.data.length > DM_PAGE_SIZE };
 }
 
-export async function appendMessage(userId: string, input: unknown) {
+export function readEnvelope(userId: string, input: unknown): DmEnvelope {
   const candidate = record(input);
   if (candidate.version !== DM_VERSION || candidate.senderId !== userId) fail(400, 'invalid_sender', 'Invalid message sender.');
-  const envelope: DmEnvelope = {
+  return {
     version: DM_VERSION, senderId: userId,
     threadId: dmUuid(candidate.threadId), clientId: dmUuid(candidate.clientId), recipientId: dmUuid(candidate.recipientId),
     senderKeyId: dmUuid(candidate.senderKeyId), recipientKeyId: dmUuid(candidate.recipientKeyId),
     iv: encodedField(candidate.iv, 12), ciphertext: encodedField(candidate.ciphertext, 17, DM_MAX_TEXT_BYTES + 16),
   };
+}
+
+export async function appendMessage(userId: string, input: unknown) {
+  const envelope = readEnvelope(userId, input);
   const { data, error } = await db().rpc('moku_append_dm', {
     p_actor: userId, p_recipient: envelope.recipientId, p_thread: envelope.threadId, p_client: envelope.clientId,
     p_sender_key: envelope.senderKeyId, p_recipient_key: envelope.recipientKeyId, p_version: envelope.version,

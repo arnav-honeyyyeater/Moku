@@ -2,11 +2,11 @@
   display: grid;
   grid-template-columns: minmax(215px, .9fr) minmax(0, 2.1fr);
   grid-template-rows: minmax(0, 1fr);
-  height: clamp(360px, 100dvh - 260px, 590px);
+  height: clamp(420px, 100dvh - 155px, 690px);
   margin-top: 16px;
   overflow: hidden;
   border-radius: 0;
-  border-top: 3px solid var(--green);
+  border-top: 2px solid var(--green);
 }
 
 .sidebar,
@@ -71,7 +71,8 @@
 .search > input { flex: 1; min-width: 0; width: 100%; }
 .search > button { min-width: 42px; padding-inline: 10px; }
 .searchResult { padding: 8px 0 12px; }
-.searchResult > span { min-width: 0; }
+.searchResults { margin: 0; padding: 0; list-style: none; }
+.searchResult > span:nth-child(2) { flex: 1; min-width: 0; }
 .searchResult strong, .searchResult small { display: block; overflow-wrap: anywhere; }
 .threadList { margin: 10px -7px 0; padding: 0; }
 
@@ -85,15 +86,23 @@
   text-align: left;
 }
 
-.threadButton > span:last-child { display: grid; min-width: 0; }
+.threadText { display: grid; min-width: 0; flex: 1; }
+.threadText small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .threadButton strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .threadButton[aria-pressed="true"], .threadButton:hover { background: var(--green-soft); }
 .threadButton[aria-pressed="true"] { border-inline-start-color: var(--green); }
 
 .conversation { display: flex; flex-direction: column; gap: 14px; overflow-y: auto; scrollbar-width: thin; }
 .conversationHead { min-height: 52px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
-.conversationHead > div { flex: 1; min-width: 0; }
-.conversationHead p { margin: 2px 0 0; }
+.conversationTitle { flex: 1; min-width: 0; }
+.conversationHead p { margin: 2px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conversationMenu { position: relative; flex: 0 0 auto; }
+.conversationMenu summary { display: grid; place-items: center; min-width: 44px; min-height: 44px; cursor: pointer; border-radius: 6px; list-style: none; }
+.conversationMenu summary::-webkit-details-marker { display: none; }
+.conversationMenu summary:hover, .conversationMenu[open] summary { background: var(--green-soft); }
+.conversationMenu > div { position: absolute; inset: calc(100% + 4px) 0 auto auto; z-index: 5; display: grid; min-width: 164px; padding: 4px; background: var(--surface-elevated); border: 1px solid var(--line); border-radius: 7px; }
+.conversationMenu > div > button { min-height: 40px; padding: 7px 9px; text-align: start; font-size: .83rem; white-space: nowrap; }
+.conversationMenu > div > button:hover, .conversationMenu > div > button[aria-pressed="true"] { background: var(--green-soft); }
 
 .back {
   display: none;
@@ -176,6 +185,8 @@
 }
 
 .safety p { margin: 0; max-width: 50ch; }
+.requestNotice { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+.requestNotice p { margin: 0; color: var(--muted); font-size: .86rem; }
 .notice { margin: 12px 0; color: var(--muted); font-size: .9rem; }
 .loadIssue { color: var(--danger); font-size: .85rem; }
 .messages { flex: 1 1 0; min-height: 140px; overflow-y: auto; scrollbar-width: thin; }
@@ -210,15 +221,41 @@
 .mine small, .theirs small { color: var(--muted); font-size: .72rem; }
 .mine blockquote, .theirs blockquote { border-inline-start: 2px solid var(--sage); padding: 3px 8px; margin-bottom: 4px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .messageList .dateSeparator { justify-self: center; padding: 4px 8px; color: var(--muted); font-size: 12px; }
-.messageActions { display: inline-flex; flex-wrap: wrap; gap: 8px; margin-inline-start: 8px; color: var(--muted); font-size: 12px; }
-.messageActions button { min-height: 32px; min-width: 35px; }
+.messageMeta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px; }
+.messageActions { display: inline-flex; gap: 1px; color: var(--muted); font-size: 12px; }
+.messageActions button { display: inline-flex; gap: 3px; align-items: center; justify-content: center; min-height: 34px; min-width: 34px; border-radius: 5px; }
+.messageActions button:hover { background: var(--green-soft); }
 .messageActions button[aria-pressed="true"] { color: var(--danger); }
 .replyPreview { border-inline-start: 2px solid var(--sage); background: var(--green-soft); padding: 4px 9px; color: var(--muted); font-size: 13px; }
 .replyPreview span { overflow-wrap: anywhere; }
 .mine p a, .theirs p a { text-decoration: underline; text-underline-offset: 3px; }
-.composer { align-items: flex-end; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); }
-.composer textarea { flex: 1; min-width: 0; width: 100%; }
+.composer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 7px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); }
+.composer textarea { grid-column: 2; min-width: 0; width: 100%; }
+.composer:not(:has(.attachButton)) textarea { grid-column: span 2; }
+.composer > button[type="submit"] { grid-column: 3; }
+.composer:has(.attachedDraft) :is(.attachButton, textarea, button[type="submit"]) { grid-row: 2; }
 .composer button { flex-shrink: 0; }
+.attachButton { display: grid; place-items: center; min-width: 42px; min-height: 44px; color: var(--green-strong); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+.attachButton:hover, .attachButton:focus-within { background: var(--green-soft); outline: 2px solid var(--green); outline-offset: 2px; }
+.attachButton:has(input:disabled) { cursor: default; opacity: .55; }
+.attachedDraft { grid-column: 1 / -1; display: flex; gap: 7px; align-items: center; padding: 2px 7px; background: var(--green-soft); border-radius: 5px; overflow-wrap: anywhere; }
+.attachedDraft button { margin-inline-start: auto; min-width: 36px; min-height: 36px; }
+.messageFile { display: grid; gap: 5px; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.messageFile button { justify-content: flex-start; }
+.messageFile svg { flex: 0 0 auto; }
+.attachedPhoto img { display: block; max-width: min(100%, 360px); max-height: 300px; object-fit: contain; border: 1px solid var(--line); border-radius: 6px; }
+.newGroup { min-height: 38px; margin-inline-start: auto; font-size: .8rem; }
+.groupAvatar { display: inline-grid; place-items: center; flex: 0 0 auto; width: 36px; height: 36px; border-radius: 50%; color: var(--green-strong); background: var(--green-soft); }
+.groupDialog { width: min(calc(100vw - 28px), 460px); max-height: 85dvh; margin: auto; padding: 20px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.groupDialog::backdrop { background: var(--overlay); }
+.groupDialogHead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 9px; }
+.groupDialogHead h2 { margin: 0; font: 530 1.75rem/1.05 var(--display); }
+.groupPicker { display: grid; gap: 5px; }
+.groupPicker > label { display: grid; gap: 4px; }
+.pickedPeople { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0; }
+.pickedPeople button { display: flex; align-items: center; gap: 5px; padding: 6px 8px; min-height: 36px; border: 1px solid var(--line); border-radius: 7px; background: var(--green-soft); font-size: .82rem; }
+.groupMembers { color: var(--muted); font-size: .84rem; }
+.groupMembers summary { cursor: pointer; }
 .outbox { display: grid; gap: 5px; padding: 0; margin: 0; }
 .outbox li { flex-wrap: wrap; color: var(--muted); font-size: .78rem; }
 .outbox button { min-height: 35px; text-decoration: underline; color: var(--ink); }
@@ -237,6 +274,7 @@
   .sidebar { border-right: 0; overflow-y: visible; }
   .sidebar, .conversation { padding: 14px; }
   .blank, .workspace[data-conversation-open="true"] .sidebar { display: none; }
+  :global(.moku-inbox-page):has(.workspace[data-conversation-open="true"]) :global(.moku-inbox-notes) { display: none; }
   .back { display: grid; }
   .conversation { overflow-y: visible; min-height: 360px; }
   .messages { flex: none; max-height: min(50dvh, 460px); min-height: 245px; }

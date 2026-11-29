@@ -12,7 +12,7 @@ export default function PrivacyPage() {
       <article aria-label="How Moku uses your data">
         <p>Signed-in members can see your profile, posts, and shared Notes subject to your safety settings. Moku uses your email address for account access.</p>
         <p>Your tasks, Bookshelf items, personal progress, and reflections are private. You choose who can see your living status and whether to share your study subject or remaining time. Joined study table members can see the participant list and the shared clock.</p>
-        <p>Moku uses a session cookie to keep you signed in. Messages are encrypted on your device. Moku stores ciphertext and delivery information.</p>
+        <p>Moku uses a session cookie to keep you signed in. Direct and group messages, including attachments, are encrypted on your device. Moku stores encrypted content, conversation membership, and delivery information.</p>
         <p>
           Moku uses Cloudflare Turnstile to detect automated sign-in activity. Cloudflare processes signals such as your IP address and browser information for verification.
           {" "}

@@ -18,6 +18,8 @@ export function IdentityGate({ accountId, identity, onReady, onReload }: {
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [issue, setIssue] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [showPhrase, setShowPhrase] = useState(false);
   const prepared = useRef<Awaited<ReturnType<typeof createIdentity>>>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -55,7 +57,7 @@ export function IdentityGate({ accountId, identity, onReady, onReload }: {
       <h2 id="dm-gate-title">{identity ? 'Unlock your Inbox' : 'Set up encrypted messages'}</h2>
       <p>{identity
         ? 'Enter your recovery phrase to restore this account’s identity and messages on this browser.'
-        : 'Your messages are encrypted on this device. Save a recovery phrase to open them on another browser.'}</p>
+        : 'Save a recovery phrase once to open your messages on a new device.'}</p>
       {!identity && !phrase ? (
         <button type="button" className="moku-button moku-button--primary" onClick={() => {
           if (!globalThis.crypto?.subtle || !globalThis.indexedDB) {
@@ -68,16 +70,23 @@ export function IdentityGate({ accountId, identity, onReady, onReload }: {
       ) : (
         <form className={styles.gateForm} onSubmit={submit}>
           {identity ? (
-            <label className={styles.field}>
-              Recovery phrase
-              <input className="moku-input" value={phrase} onChange={(event) => setPhrase(event.target.value)}
-                placeholder="Eight groups of four characters" type="password" autoComplete="off"
+            <div className={styles.field}>
+              <label htmlFor="moku-recovery">Recovery phrase</label>
+              <input id="moku-recovery" className="moku-input" value={phrase} onChange={(event) => setPhrase(event.target.value)}
+                placeholder="Paste or enter your recovery phrase" type={showPhrase ? "text" : "password"} autoComplete="off"
                 autoCapitalize="none" spellCheck={false} required disabled={busy} />
-            </label>
+              <button className="moku-subtle-link" type="button" aria-pressed={showPhrase} onClick={() => setShowPhrase(!showPhrase)}>
+                {showPhrase ? "Hide phrase" : "Show phrase"}
+              </button>
+            </div>
           ) : (
             <>
               <span className={styles.gateLabel}>Your recovery phrase</span>
               <output className={styles.code}>{phrase}</output>
+              <button className="moku-button" type="button" onClick={async () => {
+                try { await navigator.clipboard.writeText(phrase); setCopied(true); }
+                catch { setIssue('Select the phrase to copy it manually.'); }
+              }}>{copied ? 'Copied' : 'Copy recovery phrase'}</button>
               <p className={styles.subtle}>Keep it somewhere only you can access. Your account password cannot restore these messages.</p>
               <label className={styles.check}><input type="checkbox" checked={saved} onChange={(event) => setSaved(event.target.checked)} disabled={busy} /> I have saved my recovery phrase</label>
             </>

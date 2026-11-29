@@ -24,9 +24,12 @@ node --env-file=.env.local tests/e2e-moku/phase-3-library.mjs
 node --env-file=.env.local tests/e2e-moku/phase-3-layouts.mjs
 ```
 
+For the expanded Messages rehearsal, enable `DM_MEDIA_ENABLED` and `DM_GROUPS_ENABLED` on the isolated deployment. Run the connections script with `MOKU_EXPANDED_DM_TESTS=true`. Set `MOKU_MESSAGES_TEST_PREVIEW` to a temporary authenticated preview URL to rehearse the hosted build.
+
 - Connections verifies mobile avatar cropping, theme persistence, following, questions, accepted answers, bookmarks, and durable notices. Encrypted Messages verifies requests, unread and optional read receipts, both directions, out-of-order broadcasts, replay deduplication, reconnect, blocked accounts, clean-browser recovery, private Realtime isolation, and ciphertext-only persistence.
-- Workspace covers persisted tasks and ordering, cross-account record checks, subject-linked custom timing, pause and resume, credited focus, Bookshelf notes, reflections, and desk personalization.
-- Library covers opt-in visibility, invited membership, private Realtime Presence, simultaneous join capacity, synchronized deadlines, idempotent start, disconnected hosts, per-student credit, and scheduled tables.
+- The expanded run covers on-device previews, encrypted photo and PDF delivery, invite and outsider isolation, per-member group history, removal, retry deduplication, mobile navigation, and sampled Axe checks. It delays a Feed request to exercise the pending post and opens the PDF preview in the browser.
+- Workspace covers persisted tasks and ordering, cross-account record checks, subject-linked custom timing, fullscreen and exit, pause and resume, credited focus, Bookshelf notes, reflections, and desk personalization.
+- Library covers live mutual-follow sharing, privacy toggling, outsider isolation, invited membership, private Realtime Presence, simultaneous join capacity, synchronized deadlines, idempotent start, disconnected hosts, per-student credit, and scheduled tables.
 - The visual rehearsal captures Light and Obsidian at 390 and 1440px and checks 320, 360, 768, 1024 and 1920px plus a short 667px landscape window. It records lab loading and layout metrics.
 - The 52 captures across 13 routes and both themes reported median local lab LCP of 140ms at 390px and 124ms at 1440px. Maximum observed CLS was 0.073 and 0.056 respectively. These were unthrottled Chrome runs against the local production build. Representative field measurements remain pending.
 

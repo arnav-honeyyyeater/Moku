@@ -157,6 +157,18 @@
 .moku-post[data-post-type="question"] .moku-post-text { font-weight: 580; }
 .moku-post .moku-tags { margin-top: 13px; }
 .moku-resource-preview, .moku-post-event { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 8px 14px; border-inline-start: 2px solid var(--sage); background: var(--green-soft); color: var(--green-strong); overflow-wrap: anywhere; }
+.moku-resource-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 12px; }
+.moku-resource-actions > span { font-weight: 650; }
+.moku-pending-post { display: grid; gap: 6px; padding: 13px 15px; }
+.moku-pending-post strong { color: var(--muted); font-size: .83rem; }
+.moku-pending-post p { margin: 0; overflow-wrap: anywhere; }
+.moku-pending-post img { display: block; max-width: 100%; max-height: 220px; object-fit: contain; background: var(--media-matte); }
+.moku-pdf-dialog { width: min(695px, calc(100vw - 26px)); max-height: 90dvh; margin: auto; padding: 16px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 9px; }
+.moku-pdf-dialog::backdrop { background: var(--overlay); }
+.moku-pdf-dialog header { display: flex; gap: 10px; justify-content: space-between; align-items: start; margin-bottom: 10px; }
+.moku-pdf-dialog h2 { margin: 0; font: 550 1.35rem/1.15 var(--display); overflow-wrap: anywhere; }
+.moku-pdf-dialog canvas { display: block; max-width: 100%; height: auto; margin: 0 auto 10px; }
+.moku-pdf-dialog canvas[hidden] { display: none; }
 .moku-resource-preview > div { display: grid; min-width: 0; }
 .moku-resource-preview a { min-height: 40px; }
 .moku-poll { display: grid; margin-top: 12px; gap: 6px; }

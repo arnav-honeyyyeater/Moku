@@ -180,13 +180,13 @@ async function messageKey(local: DmDeviceIdentity, peer: DmPublicIdentity, conte
   }
 }
 
-export async function encryptMessage(text: string, threadId: string, local: DmDeviceIdentity, peer: DmPublicIdentity): Promise<DmEnvelope> {
+export async function encryptMessage(text: string, threadId: string, local: DmDeviceIdentity, peer: DmPublicIdentity, clientId: string = crypto.randomUUID()): Promise<DmEnvelope> {
   const encoded = utf8.encode(text);
   if (!text.trim() || encoded.byteLength > DM_MAX_TEXT_BYTES) throw new Error('Enter a message of up to 8 KB.');
   const context = {
     version: DM_VERSION,
     threadId,
-    clientId: crypto.randomUUID(),
+    clientId,
     senderId: local.userId,
     recipientId: peer.userId,
     senderKeyId: local.keyId,

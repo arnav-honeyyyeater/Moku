@@ -3,7 +3,7 @@ import { enforceOrigin, fail, json, route } from '@/lib/moku/server/http';
 import { limit } from '@/lib/moku/server/rate-limit';
 import {
   appendMessage, createInboxIdentity, dmCursor, dmRequestBody, dmUuid, findInboxMember,
-  getIdentity, inboxThreads, readMessages, requireDmEnabled, startThread, updateConversation,
+  getIdentity, inboxPreviews, inboxThreads, readMessages, requireDmEnabled, searchInboxPeople, startThread, updateConversation,
 } from '@/lib/moku/dm/server';
 
 export function GET(request: Request) {
@@ -15,6 +15,8 @@ export function GET(request: Request) {
     switch (query.get('resource')) {
       case 'identity': return json({ identity: await getIdentity(user.id) });
       case 'threads': return json({ threads: await inboxThreads(user.id) });
+      case 'people': return json({ people: await searchInboxPeople(user.id, query.get('q') ?? '') });
+      case 'previews': return json({ messages: await inboxPreviews(user.id, query.getAll('thread')) });
       case 'member': return json({ member: await findInboxMember(user.id, query.get('username') ?? '') });
       case 'messages': return json(await readMessages(user.id, dmUuid(query.get('threadId')),
         dmCursor(query.get('after')), dmCursor(query.get('before'))));

@@ -1,18 +1,26 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
+import axe from "axe-core";
 import { resolvePlaywright } from "./lib/config.mjs";
 import { buildValidPng } from "./lib/client.mjs";
+import { assertNoHorizontalOverflow } from "./lib/assertions.mjs";
 
-const origin = "http://localhost:3000";
+const preview = process.env.MOKU_MESSAGES_TEST_PREVIEW;
+const origin = preview ? new URL(preview).origin : "http://localhost:3000";
+if (preview) assert.match(origin, /^https:\/\/moku-study-in-sync-[a-z0-9]+-just-me-a519\.vercel\.app$/);
+const expanded = process.env.MOKU_EXPANDED_DM_TESTS === "true";
+const captures = expanded ? await mkdtemp(join(tmpdir(), "moku-messages-after-")) : undefined;
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 assert.equal(new URL(url).hostname, "uowunmtedxbjqlxnjxkm.supabase.co", "The rehearsal uses the isolated Moku project.");
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const authOptions = { auth: { persistSession: false, autoRefreshToken: false } };
 const admin = createClient(url, process.env.SUPABASE_SECRET_KEY, authOptions);
-const server = await fetch(origin + "/auth/login");
-assert.equal(server.status, 200);
+if (!preview) assert.equal((await fetch(origin + "/auth/login")).status, 200);
 const browser = await resolvePlaywright().chromium.launch({ channel: "chrome" });
 const fixtures = [];
 const failures = [];
@@ -39,6 +47,7 @@ async function open(person, viewport) {
   assert.ifError(credentials.error);
   await context.addCookies(cookies.filter(({ value }) => value).map(({ name, value }) => ({ name, value, url: origin, httpOnly: true })));
   const page = await context.newPage();
+  if (preview) await page.goto(preview, { waitUntil: "domcontentloaded" });
   page.on("pageerror", (error) => failures.push(error.message));
   page.on("response", (response) => { if (response.status() >= 500 && response.url().startsWith(origin)) failures.push(new URL(response.url()).pathname); });
   return { context, page };
@@ -81,6 +90,177 @@ function encryptedBroadcast(frame) {
   const start = 5 + frame[1];
   if (frame.subarray(start, start + frame[2]).toString() !== "dm:changed") return undefined;
   return JSON.parse(frame.subarray(start + frame[2] + frame[3]).toString()).message;
+}
+
+async function verifyMember(page, label) {
+  await page.getByRole("button", { name: `Verify ${label}`, exact: true }).click();
+  return verify(page);
+}
+
+async function inspectChat(page, label) {
+  await assertNoHorizontalOverflow(page, label);
+  await page.screenshot({ path: join(captures, label + ".png"), animations: "disabled" });
+  await page.evaluate(axe.source);
+  const violations = await page.evaluate(async () => {
+    const chat = document.querySelector(".moku-message-workspace");
+    const result = await window.axe.run(chat, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } });
+    return result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target.join(" ")) }));
+  });
+  assert.deepEqual(violations, [], label);
+}
+
+async function checkExpandedMessages({ a, b, c, first, second, observer, threadId, latest }) {
+  await a.page.getByRole("region", { name: "Conversations" }).getByText(`You: ${latest}`, { exact: true }).waitFor();
+  const png = buildValidPng(36, 28);
+  await a.page.getByLabel("Attach a photo or PDF").setInputFiles({ name: "study-photo.png", mimeType: "image/png", buffer: png });
+  const sent = await send(a.page, "Encrypted photo " + tag);
+  assert.equal(sent.status(), 200);
+  const fileId = sent.request().postDataJSON().envelope.clientId;
+  const privateBytes = await api(b.context, `/api/dm/files/${fileId}`);
+  assert.equal(privateBytes.status(), 200);
+  assert.notDeepEqual(await privateBytes.body(), png);
+  assert.equal((await api(c.context, `/api/dm/files/${fileId}`)).status(), 404);
+  await b.page.getByRole("button", { name: "study-photo.png" }).click();
+  await b.page.getByRole("img", { name: "study-photo.png" }).waitFor();
+  await inspectChat(a.page, "desktop-direct");
+  await inspectChat(b.page, "mobile-direct");
+  await b.page.getByRole("button", { name: "Back to conversations" }).click();
+  await b.page.waitForFunction((id) => document.activeElement?.id === `dm-thread-${id}`, threadId);
+
+  await enable(c.page);
+  for (const [source, target] of [[a, observer], [c, first]]) {
+    assert.equal((await api(source.context, `/api/connections/${target.id}`, "PATCH", { action: "follow", value: true })).status(), 200);
+  }
+  await a.page.getByRole("button", { name: "Group", exact: true }).click();
+  const form = a.page.getByRole("dialog", { name: "New group" });
+  await form.getByLabel("Group name").fill("Calculus circle");
+  for (const [person, name] of [[second, "Preview two"], [observer, "Preview observer"]]) {
+    await form.getByLabel("Add people").fill(person.username);
+    await form.getByRole("button", { name: `Add ${name}` }).click();
+  }
+  const created = a.page.waitForResponse((response) => response.url().endsWith("/api/dm/groups")
+    && response.request().method() === "POST" && response.request().postDataJSON()?.action === "create");
+  await form.getByRole("button", { name: "Send invitations" }).click();
+  const creation = await created;
+  assert.equal(creation.status(), 201);
+  const { group } = await creation.json();
+  const groupId = group.id;
+  const history = `/api/dm/groups?resource=messages&groupId=${groupId}`;
+  assert.equal((await api(c.context, history)).status(), 404, "An invite alone does not unlock ciphertext.");
+  const outsider = await fixture("outsider");
+  const d = await open(outsider, { width: 390, height: 750 });
+  assert.equal((await api(d.context, history)).status(), 404);
+  for (const member of [b, c]) {
+    await member.page.goto(origin + "/inbox?group=" + groupId);
+    await member.page.getByRole("button", { name: "Join group" }).click();
+    await member.page.getByRole("button", { name: "Join group" }).waitFor({ state: "hidden" });
+  }
+  await a.page.getByText("3 members", { exact: true }).waitFor();
+  const safety = await verifyMember(a.page, "Preview observer");
+  assert.equal(await verifyMember(c.page, "Preview one"), safety);
+  const firstText = "Three encrypted copies " + tag;
+  await a.page.getByRole("textbox", { name: "Group message" }).fill(firstText);
+  const [groupMessage] = await Promise.all([
+    a.page.waitForResponse((response) => response.url().endsWith("/api/dm/groups")
+      && response.request().method() === "POST" && response.request().postDataJSON()?.action === "send"),
+    a.page.getByRole("button", { name: "Send", exact: true }).click(),
+  ]);
+  assert.equal(groupMessage.status(), 200);
+  const groupBody = groupMessage.request().postDataJSON();
+  assert.equal(groupBody.copies.length, 3);
+  assert.ok(groupBody.copies.every(({ ciphertext }) => !ciphertext.includes(tag)));
+  for (const [browser, person] of [[a, first], [b, second], [c, observer]]) {
+    assert.equal((await (await api(browser.context, history)).json()).messages[0].recipientId, person.id);
+    await browser.page.getByText(firstText, { exact: true }).waitFor();
+  }
+  assert.equal((await api(a.context, "/api/dm/groups", "POST", groupBody)).status(), 200, "A replay adds no second group message.");
+  assert.equal((await (await api(b.context, history)).json()).messages.length, 1);
+  await inspectChat(b.page, "mobile-group");
+
+  await a.page.getByText("Members", { exact: true }).click();
+  const remove = a.page.locator("li").filter({ hasText: "Preview observer" }).getByRole("button", { name: "Remove", exact: true });
+  a.page.once("dialog", (dialog) => dialog.accept());
+  await remove.click();
+  await a.page.getByText("2 members", { exact: true }).waitFor();
+  assert.equal((await api(c.context, history)).status(), 404, "A removed member cannot request group ciphertext.");
+
+  await a.page.getByLabel("Attach a photo or PDF").setInputFiles({ name: "group-notes.pdf", mimeType: "application/pdf",
+    buffer: minimalPdf() });
+  const [result] = await Promise.all([
+    a.page.waitForResponse((response) => response.url().endsWith("/api/dm/groups")
+      && response.request().method() === "POST" && response.request().postDataJSON()?.action === "send"),
+    a.page.getByRole("button", { name: "Send", exact: true }).click(),
+  ]);
+  assert.equal(result.status(), 200);
+  const shared = result.request().postDataJSON();
+  assert.equal(shared.copies.length, 2, "A removed member receives no future encrypted copy.");
+  assert.equal((await api(c.context, `/api/dm/files/${shared.clientId}`)).status(), 404);
+  assert.equal((await api(d.context, `/api/dm/files/${shared.clientId}`)).status(), 404);
+  const download = b.page.waitForEvent("download");
+  await b.page.getByRole("button", { name: "group-notes.pdf" }).click();
+  assert.equal((await download).suggestedFilename(), "group-notes.pdf");
+  console.log("PASS On-device previews, encrypted images and PDFs, group invitations, recipient-only history, retries and member removal");
+  await a.page.goto(origin + "/inbox?thread=" + threadId);
+  await a.page.getByRole("region", { name: /Conversation with Preview two/ }).waitFor();
+}
+
+function minimalPdf() {
+  const body = 'BT /F1 14 Tf 32 80 Td (Moku study notes) Tj ET';
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 250 160] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    `<< /Length ${body.length} >>\nstream\n${body}\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ];
+  let document = '%PDF-1.4\n';
+  const offsets = [];
+  objects.forEach((value, i) => {
+    offsets.push(document.length);
+    document += `${i + 1} 0 obj\n${value}\nendobj\n`;
+  });
+  const xref = document.length;
+  document += `xref\n0 ${offsets.length + 1}\n0000000000 65535 f \n`;
+  offsets.forEach((offset) => { document += `${String(offset).padStart(10, '0')} 00000 n \n`; });
+  document += `trailer\n<< /Size ${offsets.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(document, 'ascii');
+}
+
+async function checkPdfPreview(person) {
+  const label = `Preview PDF ${tag}`;
+  await person.page.goto(origin + "/feed");
+  await person.page.getByLabel("Post type").selectOption("resource");
+  await person.page.getByLabel("Write a post").fill(label);
+  await person.page.locator('.moku-composer input[accept="application/pdf"]').setInputFiles({
+    name: "study-preview.pdf", mimeType: "application/pdf", buffer: minimalPdf(),
+  });
+  let release;
+  const write = new Promise((resolve) => { release = resolve; });
+  await person.page.route("**/api/feed", async (route) => {
+    if (route.request().method() === "POST") await write;
+    await route.continue();
+  });
+  const published = person.page.waitForResponse((response) => response.url().endsWith("/api/feed") && response.request().method() === "POST");
+  let savedId;
+  try {
+    await person.page.getByRole("button", { name: "Post", exact: true }).click();
+    await person.page.locator(".moku-pending-post").getByText(label).waitFor();
+    release();
+    const response = await published;
+    assert.equal(response.status(), 201);
+    savedId = (await response.json()).post.id;
+    const post = person.page.locator("article.moku-post").filter({ hasText: label });
+    await post.getByRole("button", { name: "Preview PDF" }).click();
+    const preview = person.page.getByRole("dialog", { name: "study-preview.pdf" });
+    await preview.getByText("Page 1 of 1").waitFor();
+    await preview.getByRole("button", { name: "Close PDF preview" }).click();
+    assert.equal(await preview.isVisible(), false);
+    console.log("PASS Pending posts appear before network completion and an authorized PDF renders on the page");
+  } finally {
+    release();
+    await person.page.unroute("**/api/feed");
+    if (savedId) await api(person.context, `/api/feed/${savedId}`, "DELETE");
+  }
 }
 
 try {
@@ -144,7 +324,7 @@ try {
   await a.page.goto(origin + "/feed", { waitUntil: "networkidle" });
   await a.page.getByLabel("Post type").selectOption("question");
   await a.page.getByLabel("Write a post").fill(title);
-  await a.page.getByLabel("Subject tags").fill("calculus");
+  await a.page.getByRole("textbox", { name: "Subject tags" }).fill("calculus");
   const created = a.page.waitForResponse((response) => response.url().endsWith("/api/feed") && response.request().method() === "POST");
   await a.page.getByRole("button", { name: "Post", exact: true }).click();
   const post = (await (await created).json()).post;
@@ -182,7 +362,7 @@ try {
   await b.page.getByRole("button", { name: "Accept request" }).click();
   const reply = "Encrypted reply " + tag;
   assert.equal((await send(b.page, reply)).status(), 200);
-  await a.page.getByText(reply, { exact: true }).waitFor();
+  await a.page.getByRole("list", { name: "Messages" }).getByText(reply, { exact: true }).waitFor();
   const replay = await api(a.context, "/api/dm", "POST", { action: "send", envelope });
   assert.equal(replay.status(), 200);
   assert.equal((await replay.json()).message.seq, (await invitation.json()).message.seq);
@@ -194,8 +374,9 @@ try {
   const newerMessage = "Second by durable sequence " + tag;
   assert.equal((await send(a.page, olderMessage)).status(), 200);
   assert.equal((await send(a.page, newerMessage)).status(), 200);
-  await b.page.getByText(newerMessage, { exact: true }).waitFor();
-  assert.deepEqual(await b.page.getByText(/by durable sequence/).allTextContents(), [olderMessage, newerMessage]);
+  const inboxMessages = b.page.getByRole("list", { name: "Messages" });
+  await inboxMessages.getByText(newerMessage, { exact: true }).waitFor();
+  assert.deepEqual(await inboxMessages.getByText(/by durable sequence/).allTextContents(), [olderMessage, newerMessage]);
   assert.ok(reordered.some(([higher, lower]) => higher === lower + 1), "A real encrypted broadcast arrived ahead of its predecessor");
   reverseDelivery = false;
   const received = await (await api(a.context, "/api/dm?resource=threads")).json();
@@ -210,20 +391,23 @@ try {
   const offline = "Catch-up after reconnect " + tag;
   assert.equal((await send(a.page, offline)).status(), 200);
   await b.context.setOffline(false);
-  await b.page.getByText(offline, { exact: true }).waitFor({ timeout: 30_000 });
+  await inboxMessages.getByText(offline, { exact: true }).waitFor({ timeout: 30_000 });
   const clean = await open(first, { width: 360, height: 640 });
   await clean.page.goto(origin + "/inbox?thread=" + threadId);
   await clean.page.getByLabel("Recovery phrase").fill(recovery);
   await clean.page.getByRole("button", { name: "Unlock Inbox" }).click();
   assert.equal(await verify(clean.page), aCode);
-  await clean.page.getByText(reply, { exact: true }).waitFor();
+  await clean.page.getByRole("list", { name: "Messages" }).getByText(reply, { exact: true }).waitFor();
   const stored = await admin.from("dm_messages").select("ciphertext").eq("thread_id", threadId);
   assert.ifError(stored.error);
   assert.ok(stored.data.length >= 3 && stored.data.every(({ ciphertext }) => !ciphertext.includes(tag)));
+  if (expanded) await checkExpandedMessages({ a, b, c, first, second, observer, threadId, latest: offline });
   assert.equal((await api(b.context, `/api/connections/${first.id}`, "PATCH", { action: "block", value: true })).status(), 200);
   assert.equal((await api(b.context, `/api/feed/${post.id}`)).status(), 404);
   assert.equal((await send(a.page, "Blocked fixture attempt")).status(), 403);
+  if (expanded) await checkPdfPreview(a);
   assert.deepEqual(failures, []);
+  if (captures) console.log(`PASS Messages navigation and targeted Axe checks. Captures: ${captures}`);
   console.log("PASS Encrypted requests, unread and optional read receipts, real out-of-order delivery, reconnect, device recovery, deduplication and blocking");
 } finally {
   await browser.close();
@@ -231,6 +415,10 @@ try {
     const { data } = await admin.from("profiles").select("avatar_path,banner_path").eq("id", person.id).maybeSingle();
     if (data?.avatar_path) await admin.storage.from("moku-media").remove([data.avatar_path]);
     if (data?.banner_path) await admin.storage.from("moku-media").remove([data.banner_path]);
+    if (expanded) {
+      const files = await admin.from("dm_files").select("path").eq("owner_id", person.id);
+      if (files.data?.length) await admin.storage.from("moku-encrypted-files").remove(files.data.map(({ path }) => path));
+    }
     const removal = await admin.auth.admin.deleteUser(person.id);
     assert.ifError(removal.error);
   }

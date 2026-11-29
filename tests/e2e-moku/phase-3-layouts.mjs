@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
+import axe from "axe-core";
 import { resolvePlaywright } from "./lib/config.mjs";
 import { assertNoHorizontalOverflow } from "./lib/assertions.mjs";
 
@@ -18,6 +19,7 @@ const browser = await resolvePlaywright().chromium.launch({ channel: "chrome" })
 const pages = ["/", "/auth/login", "/desk", "/feed", "/focus", "/library", "/inbox", "/subjects", "/bookshelf", "/progress", "/profile", "/notifications", "/settings"];
 const metrics = [];
 const failures = [];
+const accessibility = [];
 const owners = [];
 
 function ready(page, path) {
@@ -90,6 +92,14 @@ try {
           await page.screenshot({ path: join(output, `${theme}-${width}-${path.slice(1).replaceAll("/", "-") || "landing"}.png`), animations: "disabled" });
           const reading = await page.evaluate(() => window.phase3Metrics);
           metrics.push({ theme, width, path, ...reading });
+          if (width === 390 && ["/auth/login", "/desk", "/feed", "/focus", "/library", "/inbox"].includes(path)) {
+            await page.evaluate(axe.source);
+            const violations = await page.evaluate(async () => {
+              const result = await window.axe.run({ runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } });
+              return result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target.join(" ")) }));
+            });
+            accessibility.push({ theme, path, violations });
+          }
         }
       }
     }
@@ -101,6 +111,8 @@ try {
   }
   assert.deepEqual(failures, []);
   await writeFile(join(output, "chrome-lab-metrics.json"), JSON.stringify(metrics, null, 2));
+  await writeFile(join(output, "axe-wcag.json"), JSON.stringify(accessibility, null, 2));
+  assert.deepEqual(accessibility.filter(({ violations }) => violations.length), []);
   console.log(`PASS layout and appearance checks at eight sizes. Captures and lab metrics: ${output}`);
 } finally {
   await browser.close();

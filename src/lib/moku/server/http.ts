@@ -53,12 +53,12 @@ export async function readBytes(request: Request, maxBytes: number, tooLarge: ()
   return Buffer.concat(chunks, length);
 }
 
-export async function body(request: Request): Promise<unknown> {
+export async function body(request: Request, maxBytes = 32_768): Promise<unknown> {
   if (!request.headers.get("content-type")?.includes("application/json")) {
     fail(415, "UNSUPPORTED_CONTENT_TYPE", "Send this request as JSON.");
   }
   try {
-    const value = await readBytes(request, 32_768, () => fail(413, "REQUEST_TOO_LARGE", "This request is too large."));
+    const value = await readBytes(request, maxBytes, () => fail(413, "REQUEST_TOO_LARGE", "This request is too large."));
     return JSON.parse(value.toString("utf8"));
   } catch (error) {
     if (error instanceof HttpError) throw error;

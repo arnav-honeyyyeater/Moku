@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
   ArrowDown,
@@ -32,6 +32,7 @@ import {
 import styles from "./feed-view.module.css";
 import { NotesRow } from "./notes-row";
 import { PersonAvatar } from "./person-avatar";
+import { PdfPreview } from "./pdf-preview";
 import { useMokuRealtime } from "./realtime";
 import type { Comment, Post, PostType } from "./types";
 
@@ -42,6 +43,14 @@ interface PostsPage {
 
 const postTypes = [["general", "Post"], ["question", "Question"], ["resource", "Resource"], ["study_update", "Study update"], ["poll", "Poll"], ["invitation", "Study invitation"]] as const;
 const feedFilters = [["all", "All"], ["following", "Following"], ["questions", "Questions"], ["resources", "Resources"]] as const;
+type FeedFilter = (typeof feedFilters)[number][0];
+type PublishingPost = { text: string; postType: PostType; tags: string[]; photo?: string; document?: string };
+
+function matchesView(post: { postType?: PostType; tags?: string[] }, filter: FeedFilter, tag: string) {
+  return (filter === "all" || (filter === "questions" && post.postType === "question")
+    || (filter === "resources" && post.postType === "resource"))
+    && (!tag || post.tags?.some((value) => value.toLowerCase() === tag.toLowerCase()));
+}
 
 function uploadPost(body: FormData, onProgress: (progress: number) => void) {
   return new Promise<{ post: Post }>((resolve, reject) => {
@@ -59,7 +68,7 @@ function uploadPost(body: FormData, onProgress: (progress: number) => void) {
   });
 }
 
-function Composer({ onPost }: { onPost: (post: Post) => void }) {
+function Composer({ onPost, onPublish }: { onPost: (post: Post) => void; onPublish: (preview?: PublishingPost) => void }) {
   const [text, setText] = useState("");
   const [kind, setKind] = useState<Exclude<PostType, "achievement">>("general");
   const [tags, setTags] = useState("");
@@ -95,6 +104,7 @@ function Composer({ onPost }: { onPost: (post: Post) => void }) {
         eventAt: kind === "invitation" && date ? new Date(date).toISOString() : undefined,
         options: kind === "poll" ? options.map((option) => option.trim()).filter(Boolean) : [],
       };
+      onPublish({ ...input, photo: image ? preview : undefined, document: document?.name });
       let published: { post: Post };
       if (image || document) {
         const body = new FormData();
@@ -118,6 +128,7 @@ function Composer({ onPost }: { onPost: (post: Post) => void }) {
     } catch (error) {
       setError(errorText(error));
     } finally {
+      onPublish(undefined);
       setPending(false);
     }
   }
@@ -242,9 +253,12 @@ export function FeedView({ viewerId, inboxEnabled = false, initialFilter = "all"
   const [retry, setRetry] = useState(0);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
-  const [filter, setFilter] = useState<(typeof feedFilters)[number][0]>(initialFilter);
+  const [filter, setFilter] = useState<FeedFilter>(initialFilter);
   const [tag, setTag] = useState(initialTag);
   const [newActivity, setNewActivity] = useState(false);
+  const [publishing, setPublishing] = useState<PublishingPost>();
+  const view = useRef({ filter, tag });
+  useEffect(() => { view.current = { filter, tag }; }, [filter, tag]);
   const query = new URLSearchParams({ limit: "15", filter, ...(tag ? { tag } : {}) }).toString();
   useMokuRealtime(viewerId ? "moku:discover" : undefined, (payload) => {
     if ((payload as { authorId?: string } | undefined)?.authorId !== viewerId) setNewActivity(true);
@@ -316,8 +330,9 @@ export function FeedView({ viewerId, inboxEnabled = false, initialFilter = "all"
         </div>
         <div className="moku-feed-flow">
           <Composer
+            onPublish={setPublishing}
             onPost={(post) => {
-              if (filter === "all" && (!tag || post.tags?.includes(tag))) setItems((previous) => [
+              if (matchesView(post, view.current.filter, view.current.tag)) setItems((previous) => [
                 post,
                 ...(previous ?? []).filter(({ id }) => id !== post.id),
               ]);
@@ -325,6 +340,12 @@ export function FeedView({ viewerId, inboxEnabled = false, initialFilter = "all"
           />
           {tag && <button className="moku-button" type="button" onClick={() => { setTag(""); setItems(undefined); setNextCursor(null); }}>{tag} <X size={14} aria-label="Clear tag filter" /></button>}
           {newActivity && <button className="moku-button" type="button" onClick={() => { setNewActivity(false); setRetry((value) => value + 1); }}>Show new posts <ArrowDown size={15} aria-hidden="true" /></button>}
+          {publishing && matchesView(publishing, filter, tag) && <article className="moku-panel moku-pending-post" aria-busy="true">
+            <strong role="status">Publishing…</strong>
+            <p>{publishing.text || publishing.document || "Photo post"}</p>
+            {/* eslint-disable-next-line @next/next/no-img-element -- Optimistic browser blob. */}
+            {publishing.photo && <img src={publishing.photo} alt="" />}
+          </article>}
           {error && (
             <div className="moku-empty">
               <p className="moku-error" role="alert">
@@ -348,7 +369,7 @@ export function FeedView({ viewerId, inboxEnabled = false, initialFilter = "all"
               Loading the feed…
             </p>
           )}
-          {items?.length === 0 && (
+          {items?.length === 0 && !(publishing && matchesView(publishing, filter, tag)) && (
             <section className="moku-empty">
               <BookOpen size={24} />
               <h2>The feed is quiet.</h2>
@@ -719,7 +740,11 @@ function PostCard({
         <FileText size={24} aria-hidden="true" />
         <div>
           {post.resourceUrl && <a href={post.resourceUrl} target="_blank" rel="noreferrer" className="moku-subtle-link">Open resource <ArrowRight size={15} aria-hidden="true" /></a>}
-          {post.documentUrl && <a href={post.documentUrl} className="moku-subtle-link" download>{post.resourceName ?? "Download PDF"} <ArrowDown size={15} aria-hidden="true" /></a>}
+          {post.documentUrl && <div className="moku-resource-actions">
+            <span>{post.resourceName ?? "Study PDF"}</span>
+            <PdfPreview url={post.documentUrl} title={post.resourceName ?? "Study PDF"} />
+            <a href={post.documentUrl} className="moku-subtle-link" download>Download PDF <ArrowDown size={15} aria-hidden="true" /></a>
+          </div>}
         </div>
       </div>}
       {post.eventAt && <p className="moku-post-event"><CalendarDays size={17} aria-hidden="true" /><time dateTime={post.eventAt}>{new Date(post.eventAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</time></p>}

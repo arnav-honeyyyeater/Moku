@@ -15,6 +15,7 @@ The production alias is [Moku](https://moku-study-lavasa.vercel.app). Public hom
 | 3.1 Community and Obsidian | `1eee81277fddc4e64c66c33194df5e1ce1b971c7` | [Isolated 3.1 preview](https://moku-study-in-sync-erg6lknom-just-me-a519.vercel.app) | `dpl_HnxJA86Uno36aYCQUBZcxDvM7qeC` |
 | 3.2 Personal workspace | `4465f0937cdf72fbb02704d8ab44cc131e82cd6d` | [Isolated 3.2 preview](https://moku-study-in-sync-lwjfx5lr5-just-me-a519.vercel.app) | `dpl_HSVD2EJite1hgY8LFRLu2d8dMLYc` |
 | 3.3 Living Library and Messages | `ea85ec3f6e0bd57ca6c148363e90ab71368e4162` | [Isolated 3.3 preview](https://moku-study-in-sync-jatt834l6-just-me-a519.vercel.app) | `dpl_B5v2QE6FE9qyoARvg3LjnyrKgzxF` |
+| Live friend focus and fullscreen Zen | `4d18f81be5a885e1a761f0a7437ae20a0c837438` | Mutual-follow visibility, outsider isolation, and synchronized table rehearsal | `dpl_AFXybjUqtJR2PMe9o411S2rBPRxT` |
 
 The migration filenames match the production database history. Apply them in order on new environments. The app deployed each increment after the isolated database rehearsals. Both deadline and scheduled-table reminder jobs were active in production at release.
 
@@ -22,7 +23,7 @@ For rollback, reassign the production alias to the last verified deployment for 
 
 ## Remaining validation
 
-Group messaging and encrypted attachments require separate encryption and membership validation. The student pilot and representative field performance are pending. The [feedback protocol](INTERNAL_FEEDBACK.md) records only genuine student responses.
+The project owner skipped the student pilot. Representative field performance and manual screen-reader testing require separate evidence. [Feedback protocol](INTERNAL_FEEDBACK.md)
 
 ## Baseline
 

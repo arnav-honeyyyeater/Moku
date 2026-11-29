@@ -54,11 +54,17 @@ Profiles link to Auth users. Tasks and Bookshelf entries can reference only a su
 
 Living status defaults to Only me. Students can allow mutual follows or all signed-in students to see it and separately share study details. Manual statuses expire after 45 minutes. Study sessions supply authoritative focus and break states. Directory and room responses respect blocks. Joined members share a private channel for anonymous connection counts. The channel changes when membership or restrictions change.
 
+Focus exposes a shortcut to share an active session with mutual follows. Library lists those sessions under Friends studying. A private event refreshes the viewer's own authorized results as a friend starts, pauses, ends, or changes visibility. The event carries no study details.
+
 ## Shared timer and encrypted Messages
 
 A table allows two to eight students, with a campus, mutual-follow or invite-only audience. The host schedules an optional start and starts each round. Postgres locks the table and participant profiles before creating one session per joined student with a common deadline. The unique active-session constraint and idempotent round ID prevent concurrent solo sessions and duplicate credit. Disconnecting preserves the deadline. Leaving early ends that student's unfinished session. When the host closes the table, outstanding sessions reconcile and members retain completed credit.
 
 Messages reuse device keys, identity verification, and encrypted backups. A first message from an unfamiliar student goes through a request. The server stores ciphertext and sequence metadata. User-scoped broadcasts deliver ciphertext or trigger catch-up, and the client merges by durable sequence across refresh and reconnect. The backup phrase and decrypted text stay in the browser.
+
+The conversation list opens previews on the device with the same identity pin as the conversation. An attachment gets its own AES-GCM key and stays encrypted in a private Storage bucket. The name, file type and key travel inside the encrypted message. The file route checks the viewer's access to the corresponding message before it returns the encrypted bytes.
+
+Groups use one encrypted copy per active member, prepared using verified keys. The server enforces membership revisions and the current key IDs when it commits a batch. Invitations require an accepted message request or a mutual follow. A new member gets copies written after they join. A removed member loses access to group history and attachments through the server. Previously decrypted material can remain on devices that already received it.
 
 ## Deployment and rollback
 

@@ -1,0 +1,76 @@
+.onboarding {
+  width: min(100%, 440px);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.steps > li {
+  padding-top: 8px;
+  border-top: 2px solid var(--line);
+}
+
+.steps > [data-complete] { border-color: var(--sage); }
+.steps > [aria-current] { border-color: var(--green); color: var(--green-strong); font-weight: 740; }
+
+.photo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+}
+
+.photo :global(.moku-button) { display: inline-flex; }
+.photo > span { overflow-wrap: anywhere; }
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+
+.choice > span {
+  display: grid;
+  justify-items: start;
+  min-height: 76px;
+  padding: 12px 14px;
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--green-strong);
+  cursor: pointer;
+}
+
+.choice strong {
+  font: 550 clamp(23px, 4vw, 31px)/1.05 var(--display);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.choice small { color: var(--muted); }
+.choice > input:checked + span { border-color: var(--green); box-shadow: inset 0 -3px var(--green); background: var(--green-soft); }
+.choice > input:focus-visible + span { outline: 2px solid var(--green); outline-offset: 3px; }
+
+.orientation {
+  padding-left: 12px;
+  border-left: 2px solid var(--sage);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.actions > :global(.moku-button--primary) { margin-inline-start: auto; }

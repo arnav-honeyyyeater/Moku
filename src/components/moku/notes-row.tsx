@@ -34,7 +34,7 @@ export function NotesRow() {
 
   useEffect(() => {
     if (open) {
-      form.current?.scrollIntoView({ block: "nearest" });
+      form.current?.scrollIntoView?.({ block: "nearest" });
       return;
     }
     if (!restoreFocus.current) return;

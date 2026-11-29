@@ -57,8 +57,10 @@ export const tests = [
         const username = origRow?.username || `judge_c_${ctx.runId.slice(0, 5)}`;
         await page.getByLabel("Display name").fill(displayName);
         await page.getByLabel("Username").fill(username);
-        await page.getByRole("button", { name: /Go to the feed/i }).click();
-        await page.waitForURL("**/feed");
+        await page.getByRole("button", { name: "Continue" }).click();
+        await page.getByRole("button", { name: "Continue" }).click();
+        await page.getByRole("button", { name: "Enter the Focus room" }).click();
+        await page.waitForURL(/\/focus\?mode=/);
 
         const sidebarPerson = (await page.locator(".moku-sidebar-person").textContent()) || "";
         assertIncludes(sidebarPerson, displayName, "Sidebar populated with AppProfile");

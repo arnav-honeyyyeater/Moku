@@ -21,6 +21,50 @@
 }
 .moku-live-empty { display: flex; align-items: center; flex-wrap: wrap; gap: 0 15px; padding-bottom: 4px; font-size: 14px; color: var(--muted); }
 .moku-live-empty a { min-height: 44px; }
+.moku-live-count { color: var(--green-strong); font-size: 12px; font-weight: 650; white-space: nowrap; }
+.moku-section-head > .moku-library-views {
+  flex-wrap: wrap;
+  flex: none;
+  gap: 3px;
+}
+.moku-library-views > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 5px 8px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+.moku-library-views > [aria-pressed="true"] { border-color: var(--green); color: var(--green-strong); }
+.moku-library-views > button:hover { background: var(--green-soft); }
+.moku-study-desks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 133px), 1fr));
+  gap: 8px;
+  margin-block: 3px 10px;
+}
+.moku-study-desks > li {
+  min-width: 0;
+  min-height: 136px;
+  padding: 12px 8px;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  color: var(--muted);
+  border: 1px dashed #82977f;
+  text-align: center;
+  font-size: 13px;
+}
+.moku-study-desks > [data-occupied] { padding: 0; border: 1px solid #8a9b82; border-top: 2px solid var(--green); background: var(--panel); color: var(--green-strong); }
+.moku-study-desks a { width: 100%; min-height: 135px; padding: 11px 8px; display: grid; justify-items: center; align-content: start; overflow-wrap: anywhere; }
+.moku-study-desks a:hover { background: var(--green-soft); }
+.moku-desk-art { margin-bottom: 5px; max-width: 100%; }
+.moku-desk-time { margin-top: 4px; font-variant-numeric: tabular-nums; font-weight: 700; }
+.moku-more-desks { min-height: 44px; }
 .moku-discover-list { display: grid; border-top: 1px solid var(--line); }
 .moku-discover-card { min-width: 0; border-bottom: 1px solid var(--line); }
 .moku-discover-card > a {
@@ -72,6 +116,7 @@
 .moku-inbox-notes { margin-top: 26px; }
 
 @media (max-width: 480px) {
+  .moku-discover-section .moku-section-head { flex-wrap: wrap; }
   .moku-discover-card > a { gap: 7px; }
   .moku-live-countdown { gap: 4px; }
   .moku-profile-summary { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; }

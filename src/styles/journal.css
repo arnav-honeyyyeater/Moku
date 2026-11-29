@@ -134,7 +134,7 @@
 
 @media (max-width: 760px) {
   .moku-journal-head { grid-template-areas: "title title" "description action"; gap: 8px; }
-  .moku-note-form { scroll-margin-block: 12px calc(72px + env(safe-area-inset-bottom)); }
+  .moku-note-form { scroll-margin-block: 12px; }
 }
 
 @media (max-width: 520px) {

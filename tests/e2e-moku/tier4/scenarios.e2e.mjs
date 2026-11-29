@@ -378,10 +378,11 @@ export const tests = [
         const uname = origC?.username || `student_${ctx.runId.slice(0, 6)}`;
         await page.getByLabel("Display name").fill("New Student C");
         await page.getByLabel("Username").fill(uname);
-        await page.getByLabel("Bio").fill(`E2E student [e2e:${ctx.runId}]`);
+        await page.getByRole("button", { name: "Continue" }).click();
         await page.getByLabel("Study tags").fill("Rust, Compilers, ML");
-        await page.getByRole("button", { name: /Go to the feed/i }).click();
-        await page.waitForURL("**/feed");
+        await page.getByRole("button", { name: "Continue" }).click();
+        await page.getByRole("button", { name: "Enter the Focus room" }).click();
+        await page.waitForURL(/\/focus\?mode=/);
 
         await page.goto(`${ctx.baseUrl}/profile`, { waitUntil: "networkidle" });
         await page.getByRole("button", { name: "Edit profile" }).click();

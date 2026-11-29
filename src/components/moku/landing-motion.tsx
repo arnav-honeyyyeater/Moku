@@ -19,6 +19,15 @@ export function LandingMotion() {
           gsap.registerPlugin(ScrollTrigger);
           const media = gsap.matchMedia();
           media.add("(prefers-reduced-motion: no-preference)", () => {
+            const scene = story.querySelector("[data-library-scene]");
+            const windowAtNight = scene?.querySelector("[data-library-night]");
+            if (scene && windowAtNight) {
+              gsap.fromTo(windowAtNight, { opacity: 0.18 }, {
+                opacity: 1,
+                ease: "none",
+                scrollTrigger: { trigger: scene, start: "top 86%", end: "top 49%", scrub: true },
+              });
+            }
             for (const section of story.querySelectorAll<HTMLElement>("[data-library-reveal]")) {
               if (section.getBoundingClientRect().top < window.innerHeight * 0.84) continue;
               const parts = [...section.children];

@@ -7,9 +7,11 @@ import { countdown } from "./client";
 import styles from "@/app/landing.module.css";
 
 const minuteMs = 60_000;
+const quickMs = 15_000;
 
 export function LandingDemo() {
   const [remaining, setRemaining] = useState(minuteMs);
+  const [duration, setDuration] = useState(minuteMs);
   const [deadline, setDeadline] = useState<number | null>(null);
   const running = deadline !== null && remaining > 0;
   const completed = remaining === 0;
@@ -34,18 +36,18 @@ export function LandingDemo() {
       setRemaining(Math.max(0, deadline - Date.now()));
       setDeadline(null);
     } else {
-      const duration = remaining || minuteMs;
-      setRemaining(duration);
-      setDeadline(Date.now() + duration);
+      const next = remaining || duration;
+      setRemaining(next);
+      setDeadline(Date.now() + next);
     }
   }
 
   function reset() {
     setDeadline(null);
-    setRemaining(minuteMs);
+    setRemaining(duration);
   }
 
-  const status = completed ? "Sample complete" : running ? "Focusing" : remaining < minuteMs ? "Paused" : "Ready";
+  const status = completed ? "Sample complete" : running ? "Focusing" : remaining < duration ? "Paused" : "Ready";
 
   return (
     <>
@@ -54,13 +56,21 @@ export function LandingDemo() {
           <h2 id="try-focus-title">One thing<br /><em>at a time.</em></h2>
           <p>Start with a one-minute sample. In Moku, choose a 25- or 50-minute focus block and take your break when the work is done.</p>
         </div>
-        <div className={styles.demo}>
+        <div className={styles.demo} data-library-scene>
+          <Image
+            className={styles.demoDaylight}
+            src="/quiet-library/daylight.webp"
+            fill
+            sizes="(max-width: 760px) 96vw, 55vw"
+            alt=""
+          />
           <Image
             className={styles.demoImage}
             src="/quiet-library/evening.webp"
             fill
             sizes="(max-width: 760px) 96vw, 55vw"
             alt=""
+            data-library-night
           />
           <div className={styles.demoContent}>
             <p className={styles.demoLabel}>Local timer demo</p>
@@ -69,10 +79,17 @@ export function LandingDemo() {
             <div className={styles.demoActions}>
               <button type="button" className={styles.demoPrimary} onClick={toggle}>
                 {running ? <Pause size={17} aria-hidden="true" /> : <Play size={17} aria-hidden="true" />}
-                {running ? "Pause demo" : completed ? "Start again" : remaining === minuteMs ? "Start demo" : "Resume demo"}
+                {running ? "Pause demo" : completed ? "Start again" : remaining === duration ? "Start demo" : "Resume demo"}
               </button>
-              <button type="button" className={styles.demoReset} aria-label="Reset demo" onClick={reset} disabled={remaining === minuteMs && !running}>
+              <button type="button" className={styles.demoReset} aria-label="Reset demo" onClick={reset} disabled={remaining === duration && !running}>
                 <RotateCcw size={19} aria-hidden="true" />
+              </button>
+              <button type="button" className={styles.demoLength} disabled={running || (remaining > 0 && remaining < duration)} onClick={() => {
+                const next = duration === minuteMs ? quickMs : minuteMs;
+                setDuration(next);
+                setRemaining(next);
+              }}>
+                {duration === minuteMs ? "Use 15 seconds" : "Use 1 minute"}
               </button>
             </div>
           </div>
@@ -103,9 +120,9 @@ export function LandingDemo() {
         </div>
         <div className={styles.progressSlip}>
           <span>Your demo progress</span>
-          <strong>{completed ? "1 minute" : "0 minutes"}</strong>
-          <progress value={Math.floor((minuteMs - remaining) / 1000)} max={60} aria-label="Demo elapsed time" />
-          <p role="status">{completed ? "You finished the sample block." : "Complete the sample timer to record a minute."}</p>
+          <strong>{completed ? (duration === minuteMs ? "1 minute" : "15 seconds") : "0 seconds"}</strong>
+          <progress value={Math.floor((duration - remaining) / 1000)} max={duration / 1000} aria-label="Demo elapsed time" />
+          <p role="status">{completed ? "You finished the sample block." : "Finish the timer to see your completed time."}</p>
         </div>
       </section>
     </>

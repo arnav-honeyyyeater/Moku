@@ -43,18 +43,36 @@ export const tests = [
         assertEqual((await page.locator("h1#profile-title").textContent())?.trim(), "Make it yours.", "onboarding h1");
 
         const targetUsername = originalRow?.username || `judge_c_${ctx.runId.slice(0, 6)}`;
+        const existing = await ctx.client.ensureJudge("A");
         await page.getByLabel("Display name").fill("Judge C Onboarding");
-        await page.getByLabel("Username").fill(targetUsername);
-        await page.getByLabel("Bio").fill(`Onboarding test [e2e:${ctx.runId}]`);
+        await page.getByLabel("Username").fill(existing.profile.username);
+        await page.getByRole("button", { name: "Continue" }).click();
         await page.getByLabel("Study tags").fill("Systems, Math");
+        await page.reload({ waitUntil: "networkidle" });
+        assertEqual(await page.getByLabel("Study tags").inputValue(), "Systems, Math", "Interrupted setup resumes with subjects");
+        await page.getByRole("button", { name: "Continue" }).click();
+        await page.locator("input[name='first-focus'][value='50/10']").check({ force: true });
+        await page.getByRole("button", { name: "Enter the Focus room" }).click();
+        await page.getByRole("alert").filter({ hasText: "That username is taken" }).waitFor();
+        assertEqual(await page.getByLabel("Username").getAttribute("aria-invalid"), "true", "Duplicate username is identified");
+        await page.getByLabel("Username").fill(targetUsername);
+        await page.getByRole("button", { name: "Continue" }).click();
+        assertEqual(await page.getByLabel("Study tags").inputValue(), "Systems, Math", "Subjects kept after a duplicate username");
+        await page.getByRole("button", { name: "Continue" }).click();
 
         const [patchRes] = await Promise.all([
           page.waitForResponse((res) => res.url().endsWith("/api/profile") && res.request().method() === "PATCH"),
-          page.getByRole("button", { name: /Go to the feed/i }).click(),
+          page.getByRole("button", { name: "Enter the Focus room" }).click(),
         ]);
         assertEqual(patchRes.status(), 200, "PATCH /api/profile on onboarding");
+        assertEqual((await patchRes.json()).profile.studyTags.join(", "), "Systems, Math", "Saved study tags");
 
-        await page.waitForURL("**/feed");
+        await page.waitForURL(/\/focus\?mode=50%2F10/);
+        assert(await page.locator("input[name='study-mode'][value='50/10']").isChecked(), "Focus mode carries through");
+        await page.getByRole("button", { name: "Start focusing" }).click();
+        await page.getByRole("button", { name: "Pause", exact: true }).waitFor();
+        await page.getByRole("button", { name: "End session" }).click();
+        await page.getByText("Ready to focus", { exact: true }).waitFor();
         await page.goto(`${ctx.baseUrl}/onboarding`, { waitUntil: "networkidle" });
         await page.waitForURL("**/feed");
       } finally {

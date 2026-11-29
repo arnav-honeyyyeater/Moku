@@ -35,8 +35,15 @@ export const tests = [
           "live counter visible",
         );
 
+        await pageB.getByRole("button", { name: "Desks" }).click();
+        const occupied = pageB.getByRole("list", { name: "Study desks" }).locator("li[data-occupied]", { hasText: "Compilers" });
+        await occupied.waitFor();
+        assertIncludes((await occupied.getByRole("link").getAttribute("href")) || "", judgeA.profile.username, "Desk links to the live user's profile");
+
         await pageA.getByRole("button", { name: "Pause" }).click();
         await pageA.locator(".moku-phase", { hasText: "Paused" }).waitFor();
+        await occupied.waitFor({ state: "detached", timeout: 15_000 });
+        await pageB.getByRole("button", { name: "List", exact: true }).click();
         await liveCard.waitFor({ state: "detached", timeout: 15_000 });
       } finally {
         await ctxA.close();

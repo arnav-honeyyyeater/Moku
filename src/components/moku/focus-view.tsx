@@ -1,9 +1,7 @@
 "use client";
 
 import {
-  useCallback,
   useEffect,
-  useRef,
   useState,
   type FormEvent,
 } from "react";
@@ -21,127 +19,38 @@ import {
   Square,
 } from "lucide-react";
 import {
-  ApiError,
   countdown,
   errorText,
   json,
   request,
   studyDuration,
 } from "./client";
-import { useMokuRealtime } from "./realtime";
-import type { Post, StudyMode, StudyState } from "./types";
+import { studyModes as modes } from "./study-modes";
+import { StudyHistory } from "./study-history";
+import { useStudy } from "./study-provider";
+import type { Post, StudyMode } from "./types";
 import "./focus-room.css";
 
-const modes = [
-  { value: "25/5", focus: 25, break: 5 },
-  { value: "50/10", focus: 50, break: 10 },
-] as const;
-
-type Start = {
-  action: "start";
-  mode: StudyMode;
-  topic: string;
-  requestId: string;
-};
-type Change = {
-  action: "pause" | "resume" | "end";
-  sessionId: string;
-  revision: number;
-};
-
-export function FocusView({ userId }: { userId?: string }) {
-  const [state, setState] = useState<StudyState>();
-  const [mode, setMode] = useState<StudyMode>("25/5");
+export function FocusView({ initialMode }: { initialMode: StudyMode }) {
+  const { state, remainingMs: sessionTime, error, pending, refresh, start, control } = useStudy();
+  const [mode, setMode] = useState(initialMode);
   const [topic, setTopic] = useState("");
-  const [error, setError] = useState("");
   const [cardError, setCardError] = useState("");
   const [cardLabel, setCardLabel] = useState("");
-  const [pending, setPending] = useState(false);
   const [cardPending, setCardPending] = useState(false);
   const [shared, setShared] = useState<Post>();
-  const [clock, setClock] = useState({ local: 0, offset: 0 });
   const [zen, setZen] = useState(false);
-  const operation = useRef(0);
-  const reading = useRef<AbortController | null>(null);
-  const writing = useRef(false);
-  const startAttempt = useRef<Start | undefined>(undefined);
-  const handledDeadline = useRef<string | null>(null);
-
-  const apply = useCallback((snapshot: StudyState) => {
-    const local = Date.now();
-    const server = Date.parse(snapshot.serverNow);
-    setClock({ local, offset: Number.isFinite(server) ? server - local : 0 });
-    setState(snapshot);
-  }, []);
-
-  const refresh = useCallback(
-    async (showError = false) => {
-      if (writing.current || reading.current) return;
-      const version = operation.current;
-      const controller = new AbortController();
-      reading.current = controller;
-      try {
-        const snapshot = await request<StudyState>("/api/study", {
-          signal: controller.signal,
-        });
-        if (!controller.signal.aborted && version === operation.current) {
-          apply(snapshot);
-          if (showError) setError("");
-        }
-      } catch (error) {
-        if (
-          !controller.signal.aborted &&
-          version === operation.current &&
-          showError
-        )
-          setError(errorText(error));
-      } finally {
-        if (reading.current === controller) reading.current = null;
-      }
-    },
-    [apply],
-  );
-
-  useMokuRealtime(
-    userId ? `moku:user:${userId}` : undefined,
-    () => void refresh(),
-  );
-
-  useEffect(() => {
-    void refresh(true);
-    const recheck = () => {
-      if (!document.hidden) void refresh();
-    };
-    const timer = window.setInterval(recheck, 12_000);
-    document.addEventListener("visibilitychange", recheck);
-    window.addEventListener("online", recheck);
-    return () => {
-      reading.current?.abort();
-      reading.current = null;
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", recheck);
-      window.removeEventListener("online", recheck);
-    };
-  }, [refresh]);
 
   const session = state?.session;
   const selected =
     modes.find((choice) => choice.value === (session?.mode ?? mode)) ??
     modes[0];
-  const deadline = session?.deadlineAt;
   const paused = session?.status === "paused";
   const minutes = session?.phase === "break" ? selected.break : selected.focus;
   const totalMs = minutes * 60_000;
-  const delta = deadline
-    ? Date.parse(deadline) - (clock.local + clock.offset)
-    : 0;
-  const remainingMs = session
-    ? paused
-      ? (session.remainingMs ?? 0)
-      : Math.max(0, delta)
-    : totalMs;
+  const remainingMs = session ? sessionTime : totalMs;
   const live = Boolean(
-    session && !paused && session.phase === "focus" && delta > 0,
+    session && !paused && session.phase === "focus" && remainingMs > 0,
   );
   const published = shared?.istDate === state?.istDate ? shared : undefined;
   const phase = !state ? "loading" : paused ? "paused" : session?.phase ?? "ready";
@@ -156,75 +65,9 @@ export function FocusView({ userId }: { userId?: string }) {
     return () => window.removeEventListener("keydown", exitOnEscape);
   }, [zen]);
 
-  useEffect(() => {
-    if (!deadline) return;
-    const timer = window.setInterval(
-      () => setClock((previous) => ({ ...previous, local: Date.now() })),
-      250,
-    );
-    return () => window.clearInterval(timer);
-  }, [deadline]);
-
-  useEffect(() => {
-    if (
-      !deadline ||
-      delta > 0 ||
-      paused ||
-      handledDeadline.current === deadline
-    )
-      return;
-    handledDeadline.current = deadline;
-    reading.current?.abort();
-    reading.current = null;
-    void refresh();
-  }, [deadline, delta, paused, refresh]);
-
-  async function change(command: Start | Change) {
-    if (writing.current) return;
-    writing.current = true;
-    operation.current += 1;
-    reading.current?.abort();
-    reading.current = null;
-    setPending(true);
-    setError("");
-    let refreshAfter = false;
-    try {
-      const snapshot = await request<StudyState>(
-        "/api/study",
-        json("POST", command),
-      );
-      apply(snapshot);
-      if (command.action === "start") startAttempt.current = undefined;
-    } catch (error) {
-      refreshAfter = error instanceof ApiError && error.status === 409;
-      setError(errorText(error));
-    } finally {
-      writing.current = false;
-      setPending(false);
-      if (refreshAfter) void refresh();
-    }
-  }
-
-  function start(event: FormEvent<HTMLFormElement>) {
+  function begin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const trimmedTopic = topic.trim();
-    if (
-      startAttempt.current?.topic !== trimmedTopic ||
-      startAttempt.current?.mode !== mode
-    ) {
-      startAttempt.current = {
-        action: "start",
-        mode,
-        topic: trimmedTopic,
-        requestId: crypto.randomUUID(),
-      };
-    }
-    void change(startAttempt.current);
-  }
-
-  function control(action: Change["action"]) {
-    if (!session) return;
-    void change({ action, sessionId: session.id, revision: session.revision });
+    start(mode, topic);
   }
 
   async function share(event: FormEvent<HTMLFormElement>) {
@@ -350,7 +193,7 @@ export function FocusView({ userId }: { userId?: string }) {
               </div>
             </div>
           ) : (
-            <form className="moku-timer-form" onSubmit={start}>
+            <form className="moku-timer-form" onSubmit={begin}>
               <fieldset
                 className="moku-mode-choices"
                 disabled={!state || pending}
@@ -451,6 +294,7 @@ export function FocusView({ userId }: { userId?: string }) {
               {cardError}
             </p>
           )}
+          <StudyHistory day={state?.istDate} todaySeconds={state?.todaySeconds} />
         </section>
       </div>
     </div>

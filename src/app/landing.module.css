@@ -61,6 +61,30 @@
   letter-spacing: 0.02em;
 }
 
+.studyProblem {
+  display: grid;
+  grid-template-columns: minmax(0, .95fr) minmax(0, 1fr);
+  gap: 14px clamp(24px, 5vw, 74px);
+  align-items: end;
+  width: min(100%, 970px);
+  margin-inline: auto;
+  padding-block: clamp(32px, 6vw, 84px);
+  border-top: 1px solid var(--line);
+}
+.studyProblem h2, .sdg h2 { font: 450 clamp(36px, 5vw, 68px)/1 var(--display); letter-spacing: -.06em; }
+.studyProblem p, .sdg p { max-width: 56ch; color: var(--muted); font-size: 16px; }
+.sdg {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  gap: 18px clamp(24px, 4vw, 64px);
+  align-items: center;
+  padding: clamp(22px, 5vw, 62px);
+  background: var(--green-soft);
+  border-inline-start: 3px solid var(--green);
+}
+.sdg .sdgLabel { margin-bottom: 10px; color: var(--green-strong); font-size: 13px; font-weight: 690; }
+.sdg a { min-height: 44px; margin-top: 5px; }
+
 .experience, .together, .progress, .invitation {
   display: grid;
   grid-template-columns: minmax(0, .79fr) minmax(0, 1.22fr);
@@ -70,6 +94,7 @@
   border-top: 1px solid var(--line);
 }
 .experience { scroll-margin-top: 24px; }
+.together { grid-template-columns: minmax(0, .88fr) minmax(0, 1fr); }
 .editorial h2, .invitation h2 {
   font: 440 clamp(45px, 5.4vw, 84px)/0.98 var(--display);
   letter-spacing: -0.058em;
@@ -78,16 +103,18 @@
 .demo { position: relative; isolation: isolate; overflow: hidden; display: grid; align-items: center; min-height: clamp(280px, 31vw, 442px); color: #fcf7e7; background: #19291f; }
 .demo::after { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, #121d17ee, #121d1799 53%, #121d1719 100%); }
 .demoImage { z-index: -2; object-fit: cover; object-position: 58% center; }
+.demoDaylight { z-index: -3; object-fit: cover; object-position: 60% center; }
 .demoContent { padding: clamp(24px, 5vw, 66px); }
 .demoLabel, .demoStatus { font-size: 14px; font-weight: 600; }
 .demoLabel { color: #ebdcc5; }
 .demoTime { font: 470 clamp(65px, 8vw, 116px)/1.04 var(--display); font-variant-numeric: lining-nums tabular-nums; letter-spacing: -0.055em; margin-block: 6px 3px; }
-.demoActions { display: flex; align-items: center; gap: 10px; margin-top: 20px; }
+.demoActions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
 .demoPrimary, .demoReset { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; padding: 8px 14px; border: 1px solid #fff4dca0; border-radius: var(--radius-sm); background: #fcf7e7; color: #222b23; font-size: 14px; font-weight: 700; }
 .demoReset { min-width: 44px; padding: 0; background: #18261cd9; color: #fcf7e7; }
 .demoPrimary:not(:disabled):hover { background: #dbe7ca; }
 .demoReset:not(:disabled):hover { background: #37513a; }
 .demo button:focus-visible { outline-color: #fcf7e7; }
+.demoLength { min-height: 44px; padding-inline: 6px; color: #fcf7e7; font-size: 13px; font-weight: 650; text-decoration: underline; text-underline-offset: 4px; }
 
 .together { background: color-mix(in srgb, var(--sage) 16%, var(--paper)); padding-inline: clamp(18px, 4vw, 56px); }
 .readingList { display: grid; gap: 0; border-top: 1px solid var(--control-line); }
@@ -95,6 +122,7 @@
 .readingList dt { display: flex; align-items: center; gap: 11px; color: var(--green); font: 510 clamp(20px, 2.2vw, 30px)/1.1 var(--display); }
 .readingList dd { padding-inline-start: 31px; color: var(--muted); font-size: 15px; }
 
+.progress { grid-template-columns: minmax(0, 1fr) minmax(0, .76fr); }
 .progressSlip { display: grid; gap: 10px; padding: clamp(22px, 4vw, 45px); background: var(--panel); border: 1px solid var(--line); border-inline-start: 3px solid var(--green); }
 .progressSlip > span { color: var(--muted); font-size: 13px; font-weight: 700; }
 .progressSlip strong { font: 430 clamp(46px, 6vw, 76px)/1.05 var(--display); letter-spacing: -0.06em; color: var(--green); }
@@ -117,6 +145,7 @@
   .heroActions { margin-top: 20px; }
   .heroFrame { aspect-ratio: 1.37; }
   .heroFigure figcaption { min-height: 29px; }
+  .studyProblem, .sdg { grid-template-columns: minmax(0, 1fr); }
   .experience, .together, .progress, .invitation { grid-template-columns: minmax(0, 1fr); padding-block: 43px; }
   .editorial h2, .invitation h2 { margin-bottom: 13px; }
   .together { padding-inline: 18px; }

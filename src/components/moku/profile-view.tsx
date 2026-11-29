@@ -16,18 +16,18 @@ import { errorText, imageError, json, request } from "./client";
 import { PersonAvatar } from "./person-avatar";
 import type { Profile } from "./types";
 
-export function ProfileForm({
+function ProfileForm({
   profile,
   onSaved,
 }: {
-  profile?: Profile;
-  onSaved?: (profile: Profile) => void;
+  profile: Profile;
+  onSaved: (profile: Profile) => void;
 }) {
   const router = useRouter();
-  const [displayName, setDisplayName] = useState(profile?.displayName ?? "");
-  const [username, setUsername] = useState(profile?.username ?? "");
-  const [bio, setBio] = useState(profile?.bio ?? "");
-  const [tags, setTags] = useState(profile?.studyTags.join(", ") ?? "");
+  const [displayName, setDisplayName] = useState(profile.displayName);
+  const [username, setUsername] = useState(profile.username);
+  const [bio, setBio] = useState(profile.bio);
+  const [tags, setTags] = useState(profile.studyTags.join(", "));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 
@@ -53,8 +53,7 @@ export function ProfileForm({
           ],
         }),
       );
-      if (onSaved) onSaved(next);
-      else router.replace("/feed");
+      onSaved(next);
       router.refresh();
     } catch (error) {
       setError(errorText(error));
@@ -133,7 +132,7 @@ export function ProfileForm({
         type="submit"
         disabled={pending}
       >
-        {pending ? "Saving…" : profile ? "Save profile" : "Go to the feed"}{" "}
+        {pending ? "Saving…" : "Save profile"}{" "}
         <ArrowRight size={17} />
       </button>
     </form>

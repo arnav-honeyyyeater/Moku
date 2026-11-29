@@ -1,7 +1,5 @@
 import { FocusView } from "@/components/moku/focus-view";
-import { getUser } from "@/lib/moku/server/auth";
-
-export default async function FocusPage() {
-  const user = await getUser();
-  return <FocusView userId={user?.id} />;
+export default async function FocusPage({ searchParams }: { searchParams: Promise<{ mode?: string }> }) {
+  const { mode } = await searchParams;
+  return <FocusView initialMode={mode === "50/10" ? "50/10" : "25/5"} />;
 }

@@ -14,6 +14,7 @@
   padding: 24px 17px 18px;
   border-right: 1px solid var(--line);
   background: #efeee3;
+  overflow-y: auto;
 }
 
 .moku-sidebar > .moku-brand { margin-left: 11px; }
@@ -58,6 +59,25 @@
 }
 .moku-content:focus { outline: none; }
 .moku-mobile-head, .moku-mobile-nav { display: none; }
+.moku-session-link {
+  align-items: center;
+  min-height: 54px;
+  min-width: 0;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--control-line);
+  border-inline-start: 3px solid var(--sage);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--green-strong);
+}
+.moku-session-link:hover { background: var(--green-soft); }
+.moku-sidebar-session { display: flex; }
+.moku-mobile-session { display: none; }
+.moku-session-info { display: grid; min-width: 0; flex: 1; }
+.moku-session-info > span { color: var(--muted); font-size: 11px; font-weight: 650; }
+.moku-session-info strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.moku-session-time { font: 600 20px/1 var(--display); font-variant-numeric: lining-nums tabular-nums; }
 
 .moku-page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 26px; min-width: 0; }
 .moku-page-head h1 { font: 455 clamp(43px, 5.2vw, 77px)/.97 var(--display); letter-spacing: -.065em; overflow-wrap: anywhere; }
@@ -84,6 +104,7 @@
 .moku-auth-panel h1 { font: 465 clamp(39px, 4.5vw, 68px)/.96 var(--display); letter-spacing: -.06em; }
 .moku-auth-panel > p { margin-bottom: 8px; color: var(--muted); }
 .moku-auth-panel > .moku-status { color: var(--green-strong); }
+.moku-auth-panel > .moku-error { color: var(--danger); }
 .moku-auth-panel .moku-form { gap: 16px; }
 .moku-auth-panel .moku-form > button[type="submit"] { width: 100%; }
 .moku-auth-field { display: grid; gap: 6px; min-width: 0; }
@@ -142,21 +163,27 @@
   .moku-shell { --nav-width: 172px; }
   .moku-sidebar { padding-inline: 12px; }
   .moku-content { padding-inline: 26px; }
+  .moku-sidebar-session > svg { display: none; }
 }
 
 @media (max-width: 760px) {
+  .moku-shell { height: 100dvh; min-height: 0; display: flex; flex-direction: column; }
   .moku-sidebar { display: none; }
-  .moku-app-body { margin-inline-start: 0; }
+  .moku-app-body { flex: 1 1 0; min-height: 0; margin-inline-start: 0; overflow-y: auto; }
   .moku-mobile-head { display: flex; align-items: center; justify-content: space-between; min-height: 62px; padding: 7px 18px; border-bottom: 1px solid var(--line); background: #efeee3; }
   .moku-mobile-head .moku-brand { font-size: 33px; }
   .moku-mobile-head > a:last-child { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
-  .moku-content { min-height: calc(100svh - 62px); padding: 27px 16px calc(88px + env(safe-area-inset-bottom)); }
-  .moku-mobile-nav { position: fixed; z-index: 5; inset: auto 0 0; display: flex; justify-content: space-between; gap: 3px; min-height: 64px; padding: 4px 8px calc(5px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--panel); }
+  .moku-content { min-height: 0; padding: 27px 16px 24px; }
+  .moku-mobile-nav { flex: none; display: flex; justify-content: space-between; gap: 3px; min-height: 64px; padding: 4px 8px calc(5px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--panel); }
   .moku-mobile-nav a { flex: 1; min-width: 0; min-height: 49px; display: grid; align-content: center; justify-items: center; gap: 3px; color: var(--muted); border-top: 2px solid transparent; font-size: 11px; font-weight: 680; line-height: 1.1; }
   .moku-mobile-nav a[aria-current] { color: var(--green-strong); border-top-color: var(--green); }
   .moku-mobile-nav a[href="/focus"] > svg { color: var(--green); }
+  .moku-mobile-session {
+    display: flex;
+    flex: none;
+    margin: 3px 8px 4px;
+  }
   .moku-page-head { margin-bottom: 19px; gap: 8px; }
-  .moku-content :is(a, button, input, textarea, select) { scroll-margin-block-end: calc(72px + env(safe-area-inset-bottom)); }
   .moku-auth-frame { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "art"; grid-template-rows: auto minmax(118px, 1fr); }
   .moku-auth-art::after { inset: 8px; }
   .moku-auth-panel { padding-block: 16px 4px; gap: 10px; }

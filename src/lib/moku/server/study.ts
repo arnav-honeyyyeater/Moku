@@ -1,7 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
-import { rpc } from "./db";
+import { checkDatabase, db, rpc } from "./db";
 import { body, enforceOrigin, fail, json, route } from "./http";
 import { requireMember } from "./profile";
 import { limit } from "./rate-limit";
@@ -25,6 +25,41 @@ export function readStudy(request: Request) {
     const { user } = await requireMember();
     await limit(request, "read", user.id);
     return json(await rpc("moku_study_state", { p_actor: user.id }));
+  });
+}
+
+export function readStudyHistory(request: Request) {
+  return route(async () => {
+    const { user } = await requireMember();
+    await limit(request, "read", user.id);
+    const today = new Intl.DateTimeFormat("sv-SE", {
+      timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
+    }).format(new Date());
+    const midnight = Date.parse(today + "T00:00:00Z");
+    const days = Array.from({ length: 7 }, (_, index) => ({
+      date: new Date(midnight - (6 - index) * 86_400_000).toISOString().slice(0, 10),
+      seconds: 0,
+      sessions: 0,
+    }));
+    const totals = new Map(days.map((day) => [day.date, day]));
+    const { data, error } = await db().from("study_sessions")
+      .select("topic,mode,focus_ist_date")
+      .eq("user_id", user.id)
+      .not("focus_completed_at", "is", null)
+      .gte("focus_ist_date", days[0].date)
+      .lte("focus_ist_date", today)
+      .order("focus_completed_at", { ascending: false });
+    checkDatabase(error);
+    const recent = [];
+    for (const row of data ?? []) {
+      const day = totals.get(row.focus_ist_date);
+      if (!day) continue;
+      const seconds = row.mode === "50/10" ? 3_000 : 1_500;
+      day.seconds += seconds;
+      day.sessions += 1;
+      if (recent.length < 4) recent.push({ date: day.date, topic: row.topic as string, seconds });
+    }
+    return json({ days, recent });
   });
 }
 

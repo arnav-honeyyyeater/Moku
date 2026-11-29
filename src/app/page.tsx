@@ -64,7 +64,23 @@ export default async function HomePage() {
           </figure>
         </section>
 
+        <section className={styles.studyProblem} aria-labelledby="study-problem-title">
+          <h2 id="study-problem-title">Finding time is only the start.</h2>
+          <p>Between lectures, deadlines, and distracting feeds, it can be hard to study regularly or find peers working on the same subjects. Moku brings a focus timer, a shared room, and a study journal into one place.</p>
+        </section>
+
         <LandingDemo />
+
+        <section className={styles.sdg} aria-labelledby="sdg-title">
+          <div>
+            <p className={styles.sdgLabel}>UN Sustainable Development Goal 4</p>
+            <h2 id="sdg-title">Quality education</h2>
+          </div>
+          <div>
+            <p>Moku supports university students as they build study routines and find academic peers. It contributes indirectly to Target 4.3 by making the digital study experience more accessible and collaborative for students participating in tertiary education.</p>
+            <a className="moku-subtle-link" href="https://sdgs.un.org/goals/goal4">Read about Goal 4 <ArrowRight size={16} aria-hidden="true" /></a>
+          </div>
+        </section>
 
         <section className={styles.invitation} aria-labelledby="invitation-title" data-library-reveal>
           <div className={styles.inviteCopy}>

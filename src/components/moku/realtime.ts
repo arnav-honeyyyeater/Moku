@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { createClient, type RealtimeChannel } from "@supabase/supabase-js";
+import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
 import { request } from "./client";
 
 export function useMokuRealtime(
@@ -19,16 +19,20 @@ export function useMokuRealtime(
       process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!topic || !url || !key) return;
+    const config = { url, key };
     let currentAccessToken: string | null = null;
-    const client = createClient(url, key, {
-      accessToken: async () => currentAccessToken,
-    });
     const controller = new AbortController();
+    let client: SupabaseClient | undefined;
     let channel: RealtimeChannel | undefined;
     let retry: ReturnType<typeof setTimeout> | undefined;
 
     async function connect() {
       try {
+        if (!client) {
+          const { createClient } = await import("@supabase/supabase-js");
+          if (controller.signal.aborted) return;
+          client = createClient(config.url, config.key, { accessToken: async () => currentAccessToken });
+        }
         const { accessToken, expiresAt } = await request<{
           accessToken: string;
           expiresAt: number;
@@ -60,7 +64,7 @@ export function useMokuRealtime(
     return () => {
       controller.abort();
       clearTimeout(retry);
-      if (channel) void client.removeChannel(channel);
+      if (client && channel) void client.removeChannel(channel);
     };
   }, [topic]);
 }

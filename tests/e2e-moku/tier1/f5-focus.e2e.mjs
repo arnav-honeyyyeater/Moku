@@ -84,6 +84,18 @@ export const tests = [
         assert(pausedState.session.remainingMs > 0, "remainingMs > 0");
         await page.locator(".moku-phase", { hasText: "Paused" }).waitFor();
 
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Feed", exact: true }).click();
+        await page.waitForURL("**/feed");
+        const dockTimer = page.locator(".moku-mobile-session");
+        await dockTimer.waitFor();
+        assertIncludes((await dockTimer.textContent()) || "", "Focus paused", "Paused session follows navigation");
+        const pausedTime = await dockTimer.getByRole("timer").textContent();
+        await page.reload({ waitUntil: "networkidle" });
+        await dockTimer.waitFor();
+        assertEqual(await dockTimer.getByRole("timer").textContent(), pausedTime, "Paused time survives a refresh");
+        await dockTimer.click();
+        await page.waitForURL("**/focus");
         await page.reload({ waitUntil: "networkidle" });
         await page.locator(".moku-phase", { hasText: "Paused" }).waitFor();
 
@@ -175,6 +187,13 @@ export const tests = [
         assertEqual(afterRes.data.session?.phase, "break", "session transitioned to break");
         assertEqual(afterRes.data.session?.status, "running", "break is running");
         assertEqual(afterRes.data.todaySeconds, beforeSeconds + 1500, "full 25m block credited");
+        const history = await ctx.client.apiAs("A", "/api/study/history");
+        assertEqual(history.status, 200, "GET /api/study/history");
+        assertEqual(history.data.days.length, 7, "History contains seven days");
+        assertEqual(history.data.days.at(-1).seconds, afterRes.data.todaySeconds, "History matches today's credited time");
+        assert(history.data.recent.some((row) => row.topic.startsWith("Break transition")), "Owner can read the completed block");
+        const peerHistory = await ctx.client.apiAs("B", "/api/study/history");
+        assert(!peerHistory.data.recent.some((row) => row.topic.startsWith("Break transition")), "Peer cannot read the owner's history");
 
         const pageB = await ctx.client.newPage(contextB);
         await pageB.goto(`${ctx.baseUrl}/discover`, { waitUntil: "networkidle" });

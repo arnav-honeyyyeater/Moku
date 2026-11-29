@@ -126,6 +126,33 @@ async function runLive(selected, options, counts) {
     }
 
     const dmEnabled = await detectDmEnabled(client, options.dmMode);
+    if (dmEnabled && selected.some(({ feature, tier }) => feature === 9 || tier === 4)
+      && dbHelper.isAvailable() && new URL(dbHelper.supabaseUrl).hostname === "uowunmtedxbjqlxnjxkm.supabase.co") {
+      const first = await client.ensureJudge("A");
+      const second = await client.ensureJudge("B");
+      for (const [judge, own, other] of [["A", first, second], ["B", second, first]]) {
+        const follows = await dbHelper.rest(`follows?follower_id=eq.${own.userId}&followed_id=eq.${other.userId}&select=follower_id`);
+        if (follows.length) continue;
+        const path = `/api/connections/${other.userId}`;
+        const added = await client.apiAs(judge, path, { method: "PATCH", jsonBody: { action: "follow", value: true } });
+        if (added.status !== 200) throw new Error("Could not connect the isolated Messages fixtures.");
+        runCleanup.register("restore fixture follows", async () => {
+          const removed = await client.apiAs(judge, path, { method: "PATCH", jsonBody: { action: "follow", value: false } });
+          if (removed.status !== 200) throw new Error(`Could not restore fixture follows (${removed.status}).`);
+        });
+      }
+      const [userA, userB] = [first.userId, second.userId].sort();
+      const [thread] = await dbHelper.rest(`dm_threads?user_a=eq.${userA}&user_b=eq.${userB}&select=id,requested_by,request_status`);
+      if (thread?.request_status === "pending") {
+        const recipient = thread.requested_by === first.userId ? "B" : "A";
+        const accepted = await client.apiAs(recipient, "/api/dm", { method: "POST",
+          jsonBody: { action: "conversation", threadId: thread.id, kind: "respond", value: true } });
+        if (accepted.status !== 200) throw new Error("Could not accept the pending request between the isolated fixtures.");
+        runCleanup.register("restore the fixture's pending request", () => dbHelper.rest(`dm_threads?id=eq.${thread.id}`, {
+          method: "PATCH", jsonBody: { request_status: "pending" },
+        }));
+      }
+    }
     const { signupsOpen, turnstileEnabled } = await detectAuthCapabilities(baseUrl);
     const preExistingDmIdentities = new Set();
     if (dbHelper.isAvailable()) {

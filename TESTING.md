@@ -28,6 +28,7 @@ node --env-file=.env.local tests/e2e-moku/phase-3-layouts.mjs
 - Workspace covers persisted tasks and ordering, cross-account record checks, subject-linked custom timing, pause and resume, credited focus, Bookshelf notes, reflections, and desk personalization.
 - Library covers opt-in visibility, invited membership, private Realtime Presence, simultaneous join capacity, synchronized deadlines, idempotent start, disconnected hosts, per-student credit, and scheduled tables.
 - The visual rehearsal captures Light and Obsidian at 390 and 1440px and checks 320, 360, 768, 1024 and 1920px plus a short 667px landscape window. It records lab loading and layout metrics.
+- The 52-route capture across both themes and widths reported median local lab LCP of 140ms at 390px and 124ms at 1440px. Maximum observed CLS was 0.073 and 0.056 respectively. These were unthrottled Chrome runs against the local production build. Representative field measurements remain pending.
 
 ## Earlier academic release evidence
 

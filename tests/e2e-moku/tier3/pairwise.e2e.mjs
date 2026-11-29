@@ -413,7 +413,7 @@ export const tests = [
         await runInboxGate(ctx, pageA, "A");
 
         await pageA.goto(`${ctx.baseUrl}/u/${encodeURIComponent(judgeB.profile.username)}`, { waitUntil: "networkidle" });
-        await pageA.getByRole("link", { name: "Message" }).click();
+        await pageA.getByRole("link", { name: "Message", exact: true }).click();
         await pageA.waitForURL(`**/inbox?to=${judgeB.profile.username}`);
 
         assertEqual(await pageA.locator("#inbox-member").inputValue(), judgeB.profile.username, "Recipient pre-filled");

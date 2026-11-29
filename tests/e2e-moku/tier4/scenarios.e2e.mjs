@@ -504,10 +504,10 @@ export const tests = [
         });
         const page = await ctx.client.newPage(context);
         const navRoutes = [
+          ["/desk", "/desk"],
           ["/feed", "/feed"],
           ["/focus", "/focus"],
-          ["/discover", "/discover"],
-          ["/profile", "/profile"],
+          ["/library", "/library"],
         ];
         if (ctx.dmEnabled) navRoutes.push(["/inbox", "/inbox"]);
 
@@ -527,6 +527,8 @@ export const tests = [
           assert(focused.cls.includes("moku-skip") || focused.href === "#moku-main", "First Tab hits Skip to content link");
         }
 
+        await page.goto(`${ctx.baseUrl}/profile`, { waitUntil: "networkidle" });
+        await assertNoHorizontalOverflow(page, "T4-06 /profile 320px");
         await page.goto(`${ctx.baseUrl}/posts/${encodeURIComponent(postId)}`, { waitUntil: "networkidle" });
         await assertNoHorizontalOverflow(page, "T4-06 /posts/[id] 320px");
       } finally {

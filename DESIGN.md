@@ -38,6 +38,10 @@ The production landing and authentication screens were captured at 1440 and 390 
 
 Render before and after on mobile and desktop. Check 360, 390, 768, 1024, and 1440px for overflow, focus visibility, navigation, loading and error states. Verify account redirects, photo posts and comments, timer synchronization, notes, study cards, Discover, and Inbox on the isolated Moku Preview project with synthetic accounts. Capture lab LCP, interaction latency, and CLS with runtime details. The production signup and Inbox flags are controlled separately from the redesign.
 
+## Academic release refinements
+
+The academic release adds named onboarding steps, keeps the Focus shortcut visible across routes, and adds an optional desk map alongside the accessible Discover list. A desk points to a real permitted session and uses the same profile links as the list. Study history uses a native disclosure and provides text equivalents for daily bars. The landing demo shifts the library artwork from daylight to evening as it comes into view. Reduced motion keeps a static scene and the same controls. Kinfolk's natural interiors and editorial section pacing informed the composition. [Kinfolk](https://www.kinfolk.com/)
+
 ## Original artwork
 
 The built-in ImageGen tool generated the two 3:2 environmental artworks. Optimized WebP copies live in `public/quiet-library/daylight.webp` and `public/quiet-library/evening.webp`.

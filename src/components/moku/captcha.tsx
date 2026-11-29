@@ -74,7 +74,6 @@ export function Captcha({ onToken }: { onToken: (result: string) => void }) {
 
     void loadTurnstile().then((client) => {
       if (disposed) return;
-      setStatus("ready");
       const id = client.render(node, {
         sitekey,
         size: node.clientWidth < 300 ? "compact" : "normal",
@@ -83,7 +82,11 @@ export function Captcha({ onToken }: { onToken: (result: string) => void }) {
           setStatus("ready");
           onToken(token);
         },
-        "expired-callback": () => { if (!disposed) onToken(""); },
+        "expired-callback": () => {
+          if (disposed) return;
+          onToken("");
+          setStatus("loading");
+        },
         "error-callback": failed,
         "timeout-callback": failed,
       });

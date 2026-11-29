@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createServerClient } from "@supabase/ssr";
-import type { User } from "@supabase/supabase-js";
+import { createClient, type User } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { fail } from "./http";
@@ -14,9 +14,14 @@ function authConfig() {
   return url && key ? { url, key } : null;
 }
 
-export async function authClient() {
+function requireAuthConfig() {
   const config = authConfig();
   if (!config) fail(503, "AUTH_UNAVAILABLE", "Moku sign-in is still being configured.");
+  return config;
+}
+
+export async function authClient() {
+  const config = requireAuthConfig();
   const jar = await cookies();
   return createServerClient(config.url, config.key, {
     cookieOptions: sessionCookie,
@@ -32,6 +37,13 @@ export async function authClient() {
         }
       },
     },
+  });
+}
+
+export function recoveryAuthClient() {
+  const config = requireAuthConfig();
+  return createClient(config.url, config.key, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
 }
 

@@ -49,10 +49,12 @@ export function AuthView({
   mode,
   tokenHash,
   signupsOpen,
+  passwordChanged,
 }: {
   mode: AuthMode;
   tokenHash?: string;
   signupsOpen: boolean;
+  passwordChanged: boolean;
 }) {
   const router = useRouter();
   const [step, setStep] = useState(mode);
@@ -65,7 +67,7 @@ export function AuthView({
   const [attempt, setAttempt] = useState(0);
   const [pending, setPending] = useState(false);
   const [recoveryRequested, setRecoveryRequested] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState(passwordChanged ? "Password updated. Sign in with your new password." : "");
   const [failure, setFailure] = useState<{ message: string; code?: string }>();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
@@ -132,13 +134,15 @@ export function AuthView({
       await request(`/api/auth/${step}`, json("POST", body));
       if (step === "signup" || step === "resend") {
         setEmail(trimmed);
-        showStep("confirm", step === "resend" ? "If this email is awaiting verification, a new code is on its way." : "");
+        showStep("confirm", step === "resend"
+          ? "If this email is awaiting verification, a new code is on its way."
+          : "If this address is new to Moku, your code is on its way.");
       } else if (step === "forgot") {
         focusTitle.current = true;
         setRecoveryRequested(true);
       } else {
         navigating = true;
-        router.replace("/feed");
+        router.replace(step === "reset" ? "/auth/login?reset=success" : "/feed");
         router.refresh();
       }
     } catch (error) {
@@ -282,25 +286,22 @@ export function AuthView({
                     )}
                   </div>
                 )}
-                {needCaptcha && (
-                  <Captcha key={`${step}-${attempt}`} onToken={setCaptchaToken} />
-                )}
                 {failure && (
                   <p className="moku-error" role="alert" id="auth-error" ref={errorRef} tabIndex={-1}>
                     {failure.message}
                   </p>
                 )}
-                <button
-                  className="moku-button moku-button--primary"
-                  disabled={
-                    pending ||
-                    !!(needCaptcha && captchaSiteKey && !captchaToken)
-                  }
-                  type="submit"
-                >
-                  {pending ? "Please wait…" : action}
-                  <ArrowRight size={17} />
-                </button>
+                <div className="moku-auth-actions">
+                  {needCaptcha && <Captcha key={`${step}-${attempt}`} onToken={setCaptchaToken} />}
+                  <button
+                    className="moku-button moku-button--primary"
+                    disabled={pending || !!(needCaptcha && captchaSiteKey && !captchaToken)}
+                    type="submit"
+                  >
+                    {pending ? "Please wait…" : action}
+                    <ArrowRight size={17} aria-hidden="true" />
+                  </button>
+                </div>
               </form>
             )}
             {step === "login" ? (
@@ -308,7 +309,7 @@ export function AuthView({
                 {signupsOpen ? (
                   <>
                     <span>New to Moku?</span>
-                    <Link className="moku-subtle-link" href="/auth/signup">Create an account <ArrowRight size={15} aria-hidden="true" /></Link>
+                    <Link className="moku-button" href="/auth/signup">Create account <ArrowRight size={15} aria-hidden="true" /></Link>
                   </>
                 ) : <span>Registration is currently closed.</span>}
               </div>
@@ -332,6 +333,9 @@ export function AuthView({
                   <button type="button" className="moku-subtle-link" disabled={pending} onClick={() => showStep("confirm")}>
                     I already have a code
                   </button>
+                )}
+                {step === "reset" && tokenHash && (
+                  <Link className="moku-subtle-link" href="/auth/forgot">Request a new reset link</Link>
                 )}
               </div>
             )}

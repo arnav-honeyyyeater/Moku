@@ -27,7 +27,7 @@ export const tests = [
 
         const signupsOpen = ctx.signupsOpen;
         const expectedCtaHref = signupsOpen ? "/auth/signup" : "/auth/login";
-        const expectedCtaText = signupsOpen ? "Create an account" : "Sign in to Moku";
+        const expectedCtaText = signupsOpen ? "Create account" : "Sign in to Moku";
         const heroCta = page.locator(`section.moku-hero a[href='${expectedCtaHref}']`);
         assert(await heroCta.isVisible(), `Hero CTA ${expectedCtaHref} should be visible`);
         assertIncludes((await heroCta.textContent()) || "", expectedCtaText, "Hero CTA text");

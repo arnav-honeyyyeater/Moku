@@ -373,7 +373,7 @@ export async function detectAuthCapabilities(baseUrl) {
   ]);
   const signupsOpen = signupRes.status === 200
     ? !/Sign-ups are closed\./.test(signupRes.text)
-    : process.env.SIGNUPS_ENABLED !== "false";
+    : process.env.SIGNUPS_ENABLED === "true";
   const turnstileEnabled = loginRes.status === 200
     ? /class="[^"]*\bmoku-captcha\b/.test(loginRes.text)
     : Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);

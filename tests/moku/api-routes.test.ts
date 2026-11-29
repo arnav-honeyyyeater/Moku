@@ -55,6 +55,7 @@ const limitMock = vi.fn();
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/moku/server/auth", () => ({
   authClient: vi.fn(async () => mockAuth),
+  recoveryAuthClient: vi.fn(() => mockAuth),
   getUser: () => getUserMock(),
   requireUser: () => requireUserMock(),
 }));

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { AuthView, type AuthMode } from "@/components/moku/auth-view";
+import { signupsEnabled } from "@/lib/moku/server/auth-config";
 
 const modes = new Set([
   "login",
@@ -27,7 +28,8 @@ export default async function AuthPage({
       key={view}
       mode={view as AuthMode}
       tokenHash={tokenHash}
-      signupsOpen={process.env.SIGNUPS_ENABLED !== "false"}
+      signupsOpen={signupsEnabled()}
+      passwordChanged={view === "login" && query.reset === "success"}
     />
   );
 }

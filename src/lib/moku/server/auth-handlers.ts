@@ -3,7 +3,8 @@ import "server-only";
 import { type AuthError } from "@supabase/supabase-js";
 import { z } from "zod";
 import { EMAIL_OTP_PATTERN } from "../email-otp";
-import { authClient } from "./auth";
+import { authClient, recoveryAuthClient } from "./auth";
+import { signupsEnabled } from "./auth-config";
 import { body, enforceOrigin, fail, json, route } from "./http";
 import { limit } from "./rate-limit";
 
@@ -15,7 +16,6 @@ const credentials = z.object({ email, password, captchaToken });
 const emailAction = z.object({ email, captchaToken });
 const tokenHash = z.string().trim().min(1).max(512);
 const emailCode = z.string().regex(new RegExp(`^${EMAIL_OTP_PATTERN}$`), "Enter the full verification code from your email.");
-const signupOpen = () => process.env.SIGNUPS_ENABLED !== "false";
 const challengeEnabled = () => Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
 const hosted = () => Boolean(process.env.VERCEL_ENV);
 
@@ -25,14 +25,14 @@ function tokenForAuth(token: string | undefined) {
 }
 
 function emailAuthGate() {
-  if (!signupOpen()) fail(403, "SIGNUPS_DISABLED", "Moku sign-ups are currently closed.");
+  if (!signupsEnabled()) fail(403, "SIGNUPS_DISABLED", "Moku sign-ups are currently closed.");
   if (hosted() && !challengeEnabled()) fail(503, "AUTH_UNAVAILABLE", "Email sign-up is temporarily unavailable.");
 }
 
 function loginGate(address: string) {
-  if (challengeEnabled() || (!hosted() && signupOpen())) return;
+  if (challengeEnabled() || (!hosted() && signupsEnabled())) return;
   const judges = (process.env.JUDGE_LOGIN_EMAILS ?? "").toLowerCase().split(",").map((value) => value.trim());
-  if (signupOpen() || !judges.includes(address)) {
+  if (signupsEnabled() || !judges.includes(address)) {
     fail(403, "SIGN_IN_UNAVAILABLE", "Standard sign-in is temporarily unavailable.");
   }
 }
@@ -62,7 +62,9 @@ export function signup(request: Request) {
       password: input.password,
       options: { captchaToken: tokenForAuth(input.captchaToken), emailRedirectTo: emailRedirect(request, "/auth/confirm") },
     });
-    if (error && error.code !== "user_already_exists") authError(error, "We could not send your confirmation email. Try again in a moment.");
+    if (error && error.code !== "user_already_exists" && error.code !== "email_exists") {
+      authError(error, "We could not send your confirmation email. Try again in a moment.");
+    }
     if (data.session) {
       await client.auth.signOut({ scope: "local" });
       fail(503, "AUTH_UNAVAILABLE", "Email confirmation is temporarily unavailable.");
@@ -144,12 +146,20 @@ export function reset(request: Request) {
     enforceOrigin(request);
     const input = z.object({ tokenHash, password }).parse(await body(request));
     await limit(request, "auth", input.tokenHash);
-    const client = await authClient();
+    const client = recoveryAuthClient();
     const { data, error } = await client.auth.verifyOtp({ type: "recovery", token_hash: input.tokenHash });
-    if (error || !data.user?.email_confirmed_at) fail(400, "INVALID_RECOVERY", "This reset link has expired or was already used.");
-    const result = await client.auth.updateUser({ password: input.password });
-    if (result.error) authError(result.error, "We could not update your password. Request a new reset link.");
-    await client.auth.signOut({ scope: "local" });
+    try {
+      if (error && (error.status === 429 || (error.status ?? 0) >= 500)) {
+        authError(error, "Password recovery is temporarily unavailable. Try again shortly.");
+      }
+      if (error || !data.user?.email_confirmed_at || data.user.is_anonymous || !data.session) {
+        fail(400, "INVALID_RECOVERY", "This reset link is invalid, expired, or already used.");
+      }
+      const result = await client.auth.updateUser({ password: input.password });
+      if (result.error) authError(result.error, "We could not update your password. Request a new reset link.");
+    } finally {
+      if (data.session) await client.auth.signOut({ scope: "local" });
+    }
     return json({ reset: true });
   });
 }

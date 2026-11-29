@@ -24,6 +24,7 @@ const limitMock = vi.fn();
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/moku/server/auth", () => ({
   authClient: vi.fn(async () => mockAuth),
+  recoveryAuthClient: vi.fn(() => mockAuth),
 }));
 vi.mock("@/lib/moku/server/rate-limit", () => ({
   limit: (...args: unknown[]) => limitMock(...args),
@@ -94,8 +95,8 @@ describe("auth-handlers", () => {
   });
 
   describe("signup", () => {
-    it("blocks when SIGNUPS_ENABLED=false", async () => {
-      await withEnv({ SIGNUPS_ENABLED: "false" }, async () => {
+    it.each(["false", undefined, "invalid"])("blocks unless signups are explicitly enabled (%s)", async (flag) => {
+      await withEnv({ SIGNUPS_ENABLED: flag }, async () => {
         const res = await signup(
           makeRequest("/api/auth/signup", {
             json: { email: "student@moku.test", password: "password123" },
@@ -388,6 +389,20 @@ describe("auth-handlers", () => {
       );
       expect(invalid.status).toBe(400);
       expect((await invalid.json()).error.code).toBe("INVALID_RECOVERY");
+    });
+
+    it("discards the temporary recovery session when a password change fails", async () => {
+      mockAuth.auth.updateUser.mockResolvedValueOnce({
+        data: { user: makeUser() },
+        error: makeAuthError("Unable to update password", { status: 400 }),
+      });
+
+      const res = await reset(
+        makeRequest("/api/auth/reset", { json: { tokenHash: "recovery-tok", password: "new-password-123" } }),
+      );
+
+      expect(res.status).toBe(400);
+      expect(mockAuth.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
     });
 
     it("resend respects SIGNUPS_ENABLED=false and swallows user_not_found", async () => {

@@ -5,14 +5,15 @@ import { Brand } from "@/components/moku/brand";
 import { LandingDemo } from "@/components/moku/landing-demo";
 import { LandingMotion } from "@/components/moku/landing-motion";
 import { getUser } from "@/lib/moku/server/auth";
+import { signupsEnabled } from "@/lib/moku/server/auth-config";
 import { redirect } from "next/navigation";
 import styles from "./landing.module.css";
 
 export default async function HomePage() {
   if (await getUser()) redirect("/feed");
-  const signupsOpen = process.env.SIGNUPS_ENABLED !== "false";
+  const signupsOpen = signupsEnabled();
   const entry = signupsOpen ? "/auth/signup" : "/auth/login";
-  const entryLabel = signupsOpen ? "Create an account" : "Sign in to Moku";
+  const entryLabel = signupsOpen ? "Create account" : "Sign in to Moku";
 
   return (
     <div className={styles.landing}>

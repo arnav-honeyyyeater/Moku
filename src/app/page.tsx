@@ -23,7 +23,7 @@ export default async function HomePage() {
             <span /> A study space for students
           </div>
           <h1 id="intro-title">
-            Study
+            Study{" "}
             <br />
             <em>in sync.</em>
           </h1>

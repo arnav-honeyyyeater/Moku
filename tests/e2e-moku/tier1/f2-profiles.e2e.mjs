@@ -105,7 +105,7 @@ export const tests = [
         await page.reload({ waitUntil: "networkidle" });
 
         assertIncludes((await page.locator("section.moku-profile-card").textContent()) || "", nextName, "updated displayName");
-        assertIncludes((await page.locator("section.moku-profile-details").textContent()) || "", nextBio, "updated bio");
+        assertIncludes((await page.locator(".moku-profile-details").textContent()) || "", nextBio, "updated bio");
         assertIncludes((await page.locator("ul.moku-tags").textContent()) || "", "Algorithms", "updated study tag");
         assertEqual(judgeA.userId.length > 0, true, "judgeA userId present");
       } finally {

@@ -81,9 +81,27 @@ export function NotesRow() {
     setEditError("");
     setStatus("");
     try {
-      if (method === "PUT")
-        await request("/api/notes", json("PUT", { text: text.trim() || null }));
-      else await request("/api/notes", { method });
+      if (method === "PUT") {
+        const { note } = await request<{ note: Note }>(
+          "/api/notes",
+          json("PUT", { text: text.trim() || null }),
+        );
+        setNow(Date.now());
+        setNotes((prev) => [
+          note,
+          ...(prev ?? []).filter((item) => item.author.id !== note.author.id),
+        ]);
+      } else {
+        await request("/api/notes", { method });
+        setNotes((prev) =>
+          prev?.flatMap((item) => {
+            if (item.author.id !== viewer?.id) return [item];
+            return item.todaySeconds > 0
+              ? [{ ...item, text: null, hasNote: false }]
+              : [];
+          }),
+        );
+      }
       setOpen(false);
       setStatus(method === "PUT" ? "Note saved." : "Note removed.");
       setReload((value) => value + 1);

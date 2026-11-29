@@ -301,12 +301,26 @@ export const tests = [
         ctxB = await ctx.client.newJudgeContext("B", { permissions: ["clipboard-read", "clipboard-write"] });
         ctxA = await ctx.client.newJudgeContext("A");
         const pageB = await ctx.client.newPage(ctxB);
-        await pageB.goto(`${ctx.baseUrl}/discover`, { waitUntil: "networkidle" });
-        await pageB.locator("#moku-discover-query").fill(judgeA.profile.username);
+        await Promise.all([
+          pageB.waitForResponse((response) =>
+            new URL(response.url()).pathname === "/api/discover" && response.ok(),
+          ),
+          pageB.goto(`${ctx.baseUrl}/discover`, { waitUntil: "domcontentloaded" }),
+        ]);
+        await Promise.all([
+          pageB.waitForResponse((response) => {
+            const url = new URL(response.url());
+            return url.pathname === "/api/discover" &&
+              url.searchParams.get("q") === judgeA.profile.username &&
+              response.ok();
+          }),
+          pageB.locator("#moku-discover-query").fill(judgeA.profile.username),
+        ]);
         await pageB.locator(`li.moku-discover-card a[href='/u/${judgeA.profile.username}']`).first().click();
         await pageB.waitForURL(`**/u/${judgeA.profile.username}`);
 
-        await pageB.locator("aside.moku-sidebar a[href='/feed']").click();
+        await pageB.getByRole("navigation", { name: "Main navigation" })
+          .getByRole("link", { name: "Feed", exact: true }).click();
         await pageB.waitForURL("**/feed");
 
         const card = pageB.locator("article.moku-post", { hasText: `Discover to comment [e2e:${ctx.runId}]` }).first();
@@ -325,7 +339,7 @@ export const tests = [
         assertEqual(copiedUrl, `${ctx.baseUrl}/posts/${postId}`, "Copied post URL");
 
         const pageA = await ctx.client.newPage(ctxA);
-        await pageA.goto(copiedUrl, { waitUntil: "networkidle" });
+        await pageA.goto(copiedUrl, { waitUntil: "domcontentloaded" });
         await pageA.locator(".moku-comment", { hasText: commentMsg }).waitFor();
       } finally {
         if (ctxB) await ctxB.close().catch(() => {});

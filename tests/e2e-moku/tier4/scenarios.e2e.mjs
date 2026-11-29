@@ -50,8 +50,14 @@ export const tests = [
         const pageB = await ctx.client.newPage(ctxB);
 
         // 1-2. Judge A starts live 25/5 focus session; Judge B watches on Discover
-        await pageA.goto(`${ctx.baseUrl}/focus`, { waitUntil: "networkidle" });
-        await pageB.goto(`${ctx.baseUrl}/discover`, { waitUntil: "networkidle" });
+        await Promise.all([
+          pageA.waitForResponse((response) => new URL(response.url()).pathname === "/api/study" && response.ok()),
+          pageA.goto(`${ctx.baseUrl}/focus`, { waitUntil: "domcontentloaded" }),
+        ]);
+        await Promise.all([
+          pageB.waitForResponse((response) => new URL(response.url()).pathname === "/api/discover" && response.ok()),
+          pageB.goto(`${ctx.baseUrl}/discover`, { waitUntil: "domcontentloaded" }),
+        ]);
 
         await pageA.locator("#moku-topic").fill("Algorithms revision");
         const [startRes] = await Promise.all([
@@ -69,10 +75,14 @@ export const tests = [
 
         // 3. Complete block -> private break -> hidden from Discover
         await ctx.dbHelper.backdateRunningSessionDeadline(sessionId, 3);
-        await pageA.reload({ waitUntil: "networkidle" });
+        await pageA.reload({ waitUntil: "domcontentloaded" });
         await pageA.locator(".moku-phase", { hasText: "Rest time" }).waitFor();
 
-        await pageB.reload({ waitUntil: "networkidle" });
+        await Promise.all([
+          pageB.waitForResponse((response) => new URL(response.url()).pathname === "/api/discover" && response.ok()),
+          pageB.reload({ waitUntil: "domcontentloaded" }),
+        ]);
+        await pageB.getByRole("heading", { name: "Studying now" }).waitFor();
         assertEqual(await liveCard.count(), 0, "Break is private");
 
         // 4. Share Today's Hours Card & check Feed/NotesRow
@@ -84,12 +94,12 @@ export const tests = [
         ]);
         const cardId = (await cardRes.json()).post.id;
 
-        await pageA.goto(`${ctx.baseUrl}/feed`, { waitUntil: "networkidle" });
+        await pageA.goto(`${ctx.baseUrl}/feed`, { waitUntil: "domcontentloaded" });
         await pageA.locator(`article.moku-post:has(a[href='/posts/${cardId}'])`).first().waitFor();
         await pageA.locator("ul.moku-note-strip li.moku-note-item", { hasText: "You" }).first().waitFor();
 
         // 5. Browser B sees card, NotesRow, Discover, hearts & comments
-        await pageB.goto(`${ctx.baseUrl}/feed`, { waitUntil: "networkidle" });
+        await pageB.goto(`${ctx.baseUrl}/feed`, { waitUntil: "domcontentloaded" });
         const cardB = pageB.locator(`article.moku-post:has(a[href='/posts/${cardId}'])`).first();
         await cardB.waitFor();
         await pageB.locator("ul.moku-note-strip li.moku-note-item", { hasText: judgeA.profile.displayName }).first().waitFor();

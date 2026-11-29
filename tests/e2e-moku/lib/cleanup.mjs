@@ -164,19 +164,17 @@ export async function trackTodayStudyCard(ctx, cleanup, judgeKey, istDate) {
 
   if (!existingCard) {
     cleanup.register(`delete test today study card for ${judgeKey}`, async () => {
-      let cardId = null;
       if (ctx.dbHelper.isAvailable()) {
         const card = await ctx.dbHelper.getStudyCardForDay(judge.userId, istDate);
-        cardId = card?.id ?? null;
-      } else {
-        const feedRes = await ctx.client.apiAs(judgeKey, "/api/feed?limit=50");
-        if (feedRes.status === 200 && Array.isArray(feedRes.data?.items)) {
-          const card = feedRes.data.items.find(
-            (item) => item.kind === "study_card" && item.author?.id === judge.userId && item.istDate === istDate,
-          );
-          cardId = card?.id ?? null;
-        }
+        if (card?.id) await ctx.dbHelper.deletePostById(card.id);
+        return;
       }
+      const feedRes = await ctx.client.apiAs(judgeKey, "/api/feed?limit=50");
+      const cardId = feedRes.status === 200 && Array.isArray(feedRes.data?.items)
+        ? feedRes.data.items.find(
+          (item) => item.kind === "study_card" && item.author?.id === judge.userId && item.istDate === istDate,
+        )?.id
+        : undefined;
       if (cardId) {
         const delRes = await ctx.client.apiAs(judgeKey, `/api/feed/${encodeURIComponent(cardId)}`, { method: "DELETE" });
         if (![200, 404].includes(delRes.status)) {

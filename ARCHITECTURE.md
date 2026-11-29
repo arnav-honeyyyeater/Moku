@@ -52,7 +52,7 @@ Postgres stores the deadline, phase, revision and idempotent start request ID. A
 
 Profiles link to Auth users. Tasks and Bookshelf entries can reference only a subject owned by the same member. The workspace serves personal documents through an owner-checked route from a private bucket. Feed posts, follows, bookmarks, moderation reports, and durable notices use authenticated server writes. Direct client database grants remain disabled for the new app tables.
 
-Living status defaults to Only me. Students can allow mutual follows or all signed-in students to see it and separately share study details. Manual statuses expire after 45 minutes. Study sessions supply authoritative focus and break states. Directory and room responses respect blocks. A private channel for each joined study table tracks current connections with anonymous connection metadata.
+Living status defaults to Only me. Students can allow mutual follows or all signed-in students to see it and separately share study details. Manual statuses expire after 45 minutes. Study sessions supply authoritative focus and break states. Directory and room responses respect blocks. Joined members share a private channel for anonymous connection counts. The channel changes when membership or restrictions change.
 
 ## Shared timer and encrypted Messages
 

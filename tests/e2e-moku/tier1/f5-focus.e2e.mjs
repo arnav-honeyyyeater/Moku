@@ -16,7 +16,7 @@ export const tests = [
         const page = await ctx.client.newPage(context);
         await page.goto(`${ctx.baseUrl}/focus`, { waitUntil: "networkidle" });
 
-        await page.locator("input[type='radio'][name='study-mode'][value='50/10']").check({ force: true });
+        await page.locator("label.moku-mode").filter({ has: page.locator("input[value='50/10']") }).click();
         await page.locator("#moku-topic").fill("Linear Algebra");
 
         const [start50] = await Promise.all([
@@ -36,7 +36,7 @@ export const tests = [
         await page.getByRole("button", { name: "End session" }).click();
         await page.locator(".moku-phase", { hasText: "Ready to focus" }).waitFor();
 
-        await page.locator("input[type='radio'][name='study-mode'][value='25/5']").check({ force: true });
+        await page.locator("label.moku-mode").filter({ has: page.locator("input[value='25/5']") }).click();
         await page.locator("#moku-topic").fill("");
 
         const [start25] = await Promise.all([

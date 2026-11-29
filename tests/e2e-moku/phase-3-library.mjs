@@ -151,8 +151,10 @@ try {
   assert.ok(rows.data.every((row) => row.focus_completed_at));
   await host.page.getByRole("button", { name: "Close table" }).waitFor();
   host.page.once("dialog", (dialog) => dialog.accept());
+  const closed = host.page.waitForResponse((response) => response.url().endsWith("/api/library") && response.request().postDataJSON()?.action === "leave");
   await host.page.getByRole("button", { name: "Close table" }).click();
-  await host.page.getByRole("button", { name: "Create table" }).waitFor();
+  assert.equal((await closed).status(), 200);
+  await host.page.waitForFunction(() => [...document.querySelectorAll("button")].some((button) => button.textContent.trim() === "Create table" && !button.disabled));
   const createdScheduled = await command(host, { action: "create", tableId: randomUUID(), title: "Review at a scheduled time",
     subject: "Calculus", objective: "Review questions", visibility: "campus", capacity: 2, scheduledAt: new Date(Date.now() + 9 * 60_000).toISOString() });
   assert.equal(createdScheduled.status(), 200);

@@ -5,7 +5,24 @@
 - [x] Public registration and recovery shipped at `b7c43c0`. External mail delivery, code expiry, Turnstile, onboarding, and sign-in were verified.
 - [x] 3.1 Community and Obsidian shipped at `1eee812`. The isolated Messages rehearsal passed private-channel isolation, ciphertext storage, and delivery and recovery checks.
 - [x] 3.2 Personal workspace shipped at `4465f09` after an isolated hosted rehearsal. It includes authenticated My Desk, private tasks and materials, custom Focus, and credited progress.
-- [ ] 3.3 The Living Library candidate adds opt-in living status, shared interests, subject communities, scheduled tables, invitations and synchronized rounds. The isolated rehearsal covers two students and a separate observer.
+- [x] 3.3 The Living Library and encrypted one-to-one Messages shipped at `ea85ec3`. The hosted rehearsal covered private invitations, authorized Presence, capacity, server-synchronized deadlines, scheduled starts and one study credit per completed block.
+
+The production alias is [Moku](https://moku-study-lavasa.vercel.app). Public home, signup, login and privacy pages returned 200. Signed-out access to Desk, Library, and Messages redirects to login, and the private APIs return 401.
+
+| Release | Application commit | Hosted verification | Production deployment |
+| --- | --- | --- | --- |
+| Signup and recovery | `b7c43c02f41102ab61e8f5f7e158701565062cda` | Signup email, recovery email, Turnstile, and onboarding | `dpl_FHjfj1Tas4VvPegaFSi1TCfKAu6A` |
+| 3.1 Community and Obsidian | `1eee81277fddc4e64c66c33194df5e1ce1b971c7` | [Isolated 3.1 preview](https://moku-study-in-sync-erg6lknom-just-me-a519.vercel.app) | `dpl_HnxJA86Uno36aYCQUBZcxDvM7qeC` |
+| 3.2 Personal workspace | `4465f0937cdf72fbb02704d8ab44cc131e82cd6d` | [Isolated 3.2 preview](https://moku-study-in-sync-lwjfx5lr5-just-me-a519.vercel.app) | `dpl_HSVD2EJite1hgY8LFRLu2d8dMLYc` |
+| 3.3 Living Library and Messages | `ea85ec3f6e0bd57ca6c148363e90ab71368e4162` | [Isolated 3.3 preview](https://moku-study-in-sync-jatt834l6-just-me-a519.vercel.app) | `dpl_B5v2QE6FE9qyoARvg3LjnyrKgzxF` |
+
+The migration filenames match the production database history. Apply them in order on new environments. The app deployed each increment after the isolated database rehearsals. Both deadline and scheduled-table reminder jobs were active in production at release.
+
+For rollback, reassign the production alias to the last verified deployment for the desired milestone. The 3.2 deployment is the previous application release. Retain the compatible database migrations. To pause Messages for a future build, set the production flag to false and deploy again.
+
+## Remaining validation
+
+Group messaging and encrypted attachments require separate encryption and membership validation. The student pilot and representative field performance are pending. The [feedback protocol](INTERNAL_FEEDBACK.md) records only genuine student responses.
 
 ## Baseline
 

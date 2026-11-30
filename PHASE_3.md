@@ -18,7 +18,7 @@ The production alias is [Moku](https://moku-study-lavasa.vercel.app). Public hom
 | 3.2 Personal workspace | `4465f0937cdf72fbb02704d8ab44cc131e82cd6d` | [Isolated 3.2 preview](https://moku-study-in-sync-lwjfx5lr5-just-me-a519.vercel.app) | `dpl_HSVD2EJite1hgY8LFRLu2d8dMLYc` |
 | 3.3 Living Library and Messages | `ea85ec3f6e0bd57ca6c148363e90ab71368e4162` | [Isolated 3.3 preview](https://moku-study-in-sync-jatt834l6-just-me-a519.vercel.app) | `dpl_B5v2QE6FE9qyoARvg3LjnyrKgzxF` |
 | Live friend focus and fullscreen Zen | `4d18f81be5a885e1a761f0a7437ae20a0c837438` | Mutual-follow visibility, outsider isolation, and synchronized table rehearsal | `dpl_AFXybjUqtJR2PMe9o411S2rBPRxT` |
-| Messages and Common Room polish | `14778fb4665756207cb940dc6b9e7af9306059f6` | [Isolated Messages preview](https://moku-study-in-sync-mwhnic9ti-just-me-a519.vercel.app) | [Moku production](https://moku-study-lavasa.vercel.app) |
+| Messages and Common Room polish | `b5fde0f357982c382cf842ea354ec42bd7c7e431` | [Isolated Messages preview](https://moku-study-in-sync-mwhnic9ti-just-me-a519.vercel.app) | `dpl_CJCsRu8MuPNDrCoDwoPvwapSYeZ4` |
 
 The migration filenames match the production database history. Apply them in order on new environments. The app deployed each increment after the isolated database rehearsals. Both deadline and scheduled-table reminder jobs were active in production at release.
 

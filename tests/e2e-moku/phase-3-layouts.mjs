@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setTimeout as wait } from "node:timers/promises";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import axe from "axe-core";
@@ -17,6 +18,8 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const output = await mkdtemp(join(tmpdir(), "moku-phase3-layouts-"));
 const browser = await resolvePlaywright().chromium.launch({ channel: "chrome" });
 const pages = ["/", "/auth/login", "/desk", "/feed", "/focus", "/library", "/inbox", "/subjects", "/bookshelf", "/progress", "/profile", "/notifications", "/settings"];
+const mobileOnly = process.argv.includes("--mobile");
+const widths = mobileOnly ? [390] : [390, 1440, 320, 360, 768, 1024, 1920, 667];
 const metrics = [];
 const failures = [];
 const accessibility = [];
@@ -73,7 +76,7 @@ try {
         failures.push(`${response.status()} ${new URL(response.url()).pathname}`);
       }
     });
-    for (const width of [390, 1440, 320, 360, 768, 1024, 1920, 667]) {
+    for (const width of widths) {
       const cookies = await fixture();
       await context.clearCookies();
       const height = width === 667 ? 340 : width === 320 ? 535 : width < 768 ? 745 : 900;
@@ -98,7 +101,7 @@ try {
           await page.screenshot({ path: join(output, `${theme}-${width}-${path.slice(1).replaceAll("/", "-") || "landing"}.png`), animations: "disabled" });
           const reading = await page.evaluate(() => window.phase3Metrics);
           metrics.push({ theme, width, path, ...reading });
-          if (width === 390 && ["/auth/login", "/desk", "/feed", "/focus", "/library", "/inbox"].includes(path)) {
+          if (width === 390 && ["/auth/login", "/desk", "/feed", "/focus", "/library", "/inbox", "/settings"].includes(path)) {
             await page.evaluate(axe.source);
             const violations = await page.evaluate(async () => {
               const result = await window.axe.run({ runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } });
@@ -114,12 +117,14 @@ try {
     await page.keyboard.press("Tab");
     assert.ok(await page.evaluate(() => document.activeElement.matches(":focus-visible")));
     await context.close();
+    // Both themes use the same IP on the isolated build. Let its read window reset.
+    if (theme === "light" && !mobileOnly) await wait(60_000);
   }
   await writeFile(join(output, "chrome-lab-metrics.json"), JSON.stringify(metrics, null, 2));
   await writeFile(join(output, "axe-wcag.json"), JSON.stringify(accessibility, null, 2));
   assert.deepEqual(failures, []);
   assert.deepEqual(accessibility.filter(({ violations }) => violations.length), []);
-  console.log(`PASS layout and appearance checks at eight sizes. Captures and lab metrics: ${output}`);
+  console.log(`PASS layout, appearance and Axe checks at ${widths.length} viewport sizes. Captures and lab metrics: ${output}`);
 } finally {
   await browser.close();
   for (const id of owners) assert.ifError((await admin.auth.admin.deleteUser(id)).error);

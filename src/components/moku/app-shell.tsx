@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, Bell, BookOpen, Bookmark, ChartNoAxesColumn, CircleUserRound, Compass, Ellipsis, House, Inbox, Notebook, Settings, Timer } from "lucide-react";
+import { getInitials } from "@/lib/utils";
 import { Brand } from "./brand";
 import { countdown, request } from "./client";
 import { PersonAvatar } from "./person-avatar";
@@ -134,7 +135,7 @@ export function AppShell({
         <header className="moku-mobile-head">
           <Brand href="/desk" />
           <div className="moku-mobile-account">
-            <Link href="/profile" aria-label="My profile"><PersonAvatar size="sm" person={profile} /></Link>
+            <Link href="/profile" aria-label={`${getInitials(profile.displayName)}, my profile`}><PersonAvatar size="sm" person={profile} /></Link>
             <details className="moku-mobile-more" ref={more} onKeyDown={(event) => {
               if (event.key === "Escape") {
                 event.currentTarget.open = false;

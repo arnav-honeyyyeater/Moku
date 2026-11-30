@@ -53,7 +53,7 @@ export function MemberSettingsForm() {
   return <>
     <section className="moku-settings-section" aria-labelledby="member-preferences-title">
       <h2 id="member-preferences-title">Privacy and notifications</h2>
-      {!settings && !error && <p role="status">Loading preferences…</p>}
+      {!settings && !error && <p className="moku-preferences-loading moku-muted" role="status">Loading preferences…</p>}
       {settings && <form className="moku-preference-form" onSubmit={save}>
         {(Object.keys(labels) as (keyof Preferences)[]).map((key) => <label key={key}>
           <input type="checkbox" checked={settings.preferences[key]} disabled={pending} onChange={(event) => {

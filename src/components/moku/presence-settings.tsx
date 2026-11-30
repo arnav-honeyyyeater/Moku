@@ -49,7 +49,7 @@ export function PresenceSettings() {
       <p className="moku-muted">Manual statuses clear after 45 minutes. Focus and break status follow your timer.</p>
       <button type="submit" className="moku-button moku-button--primary" disabled={pending}>Save living status</button>
     </form>}
-    {!settings && !error && <p className="moku-muted" role="status">Loading status settings…</p>}
+    {!settings && !error && <p className="moku-presence-loading moku-muted" role="status">Loading status settings…</p>}
     {saved && <p className="moku-status" role="status">Living status saved.</p>}
     {error && <p className="moku-error" role="alert">{error}</p>}
   </section>;

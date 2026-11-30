@@ -382,7 +382,7 @@ export async function detectAuthCapabilities(baseUrl) {
 
 export async function ensureInboxReady(ctx, page, judgeKey, { allowSkipIfNoPhrase = true } = {}) {
   const judge = await ctx.client.ensureJudge(judgeKey);
-  await page.goto(`${ctx.baseUrl}/inbox`, { waitUntil: "networkidle" });
+  await page.goto(`${ctx.baseUrl}/inbox`, { waitUntil: "domcontentloaded" });
 
   const messagesHeading = page.locator("section[aria-label='Conversations'] h2", { hasText: "Messages" });
   const gateHeading = page.locator("h2#dm-gate-title");
@@ -437,7 +437,7 @@ export async function ensureInboxReady(ctx, page, judgeKey, { allowSkipIfNoPhras
 export async function openAndVerifyThread(page, peerUsername) {
   await page.locator("#inbox-member").fill(peerUsername);
   await page.getByRole("button", { name: "Find member" }).click();
-  const openBtn = page.getByRole("button", { name: "Open" });
+  const openBtn = page.getByRole("button", { name: "Open", exact: true });
   await openBtn.waitFor({ timeout: 10_000 });
   await openBtn.click();
 

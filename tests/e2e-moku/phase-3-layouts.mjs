@@ -55,7 +55,6 @@ async function fixture() {
 
 try {
   for (const theme of ["light", "obsidian"]) {
-    const cookies = await fixture();
     const context = await browser.newContext({ colorScheme: theme === "obsidian" ? "dark" : "light", reducedMotion: "reduce" });
     await context.addInitScript((appearance) => {
       localStorage.setItem("moku:appearance", appearance);
@@ -69,8 +68,14 @@ try {
     }, theme);
     const page = await context.newPage();
     page.on("pageerror", (failure) => failures.push(failure.message));
-    page.on("response", (response) => { if (response.url().startsWith(origin) && response.status() >= 500) failures.push(new URL(response.url()).pathname); });
+    page.on("response", (response) => {
+      if (response.url().startsWith(origin) && (response.status() === 429 || response.status() >= 500)) {
+        failures.push(`${response.status()} ${new URL(response.url()).pathname}`);
+      }
+    });
     for (const width of [390, 1440, 320, 360, 768, 1024, 1920, 667]) {
+      const cookies = await fixture();
+      await context.clearCookies();
       const height = width === 667 ? 340 : width === 320 ? 535 : width < 768 ? 745 : 900;
       await page.setViewportSize({ width, height });
       const capture = width === 390 || width === 1440;
@@ -81,7 +86,8 @@ try {
         const response = await page.goto(origin + path);
         assert.equal(response.status(), 200, path);
         await page.locator("h1").first().waitFor();
-        if (capture) await ready(page, path);
+        try { await ready(page, path); }
+        catch (error) { throw new Error(`${theme} ${width} ${path} failed to become ready${failures.length ? `: ${failures.join(", ")}` : ""}`, { cause: error }); }
         assert.equal(await page.locator("html").getAttribute("data-theme"), theme, path);
         await assertNoHorizontalOverflow(page, `${theme} ${width} ${path}`);
         if (capture) {
@@ -109,9 +115,9 @@ try {
     assert.ok(await page.evaluate(() => document.activeElement.matches(":focus-visible")));
     await context.close();
   }
-  assert.deepEqual(failures, []);
   await writeFile(join(output, "chrome-lab-metrics.json"), JSON.stringify(metrics, null, 2));
   await writeFile(join(output, "axe-wcag.json"), JSON.stringify(accessibility, null, 2));
+  assert.deepEqual(failures, []);
   assert.deepEqual(accessibility.filter(({ violations }) => violations.length), []);
   console.log(`PASS layout and appearance checks at eight sizes. Captures and lab metrics: ${output}`);
 } finally {

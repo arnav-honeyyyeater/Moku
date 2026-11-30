@@ -417,7 +417,7 @@ export const tests = [
         await pageA.waitForURL(`**/inbox?to=${judgeB.profile.username}`);
 
         assertEqual(await pageA.locator("#inbox-member").inputValue(), judgeB.profile.username, "Recipient pre-filled");
-        await pageA.getByRole("button", { name: "Open" }).click();
+        await pageA.getByRole("button", { name: "Open", exact: true }).click();
         await pageA.locator(`section[aria-label='Conversation with ${judgeB.profile.displayName}']`).waitFor();
       } finally {
         await ctxA.close();

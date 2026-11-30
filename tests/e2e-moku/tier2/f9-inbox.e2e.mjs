@@ -92,7 +92,7 @@ export const tests = [
           await route.fulfill({ response, json });
         });
 
-        await pageA.reload({ waitUntil: "networkidle" });
+        await pageA.reload({ waitUntil: "domcontentloaded" });
         const { convo: tamperedConvo } = await openAndVerifyThread(pageA, judgeB.profile.username);
         await tamperedConvo.locator("ol[aria-label='Messages'] li", {
           hasText: "This message could not be decrypted.",
@@ -109,7 +109,7 @@ export const tests = [
           await route.fulfill({ response, json });
         });
 
-        await pageA.reload({ waitUntil: "networkidle" });
+        await pageA.reload({ waitUntil: "domcontentloaded" });
         const { convo: aadConvo } = await openAndVerifyThread(pageA, judgeB.profile.username);
         await aadConvo.locator("ol[aria-label='Messages'] li", {
           hasText: "This message could not be decrypted.",
@@ -151,6 +151,7 @@ export const tests = [
       const idARes = await ctx.client.apiAs("A", "/api/dm?resource=identity");
       const idBRes = await ctx.client.apiAs("A", `/api/dm?resource=member&username=${encodeURIComponent(judgeB.profile.username)}`);
       const threadsRes = await ctx.client.apiAs("A", "/api/dm?resource=threads");
+      assertEqual(threadsRes.status, 200, "Thread list loaded");
       const threadAB = threadsRes.data.threads.find((t) => t.peer.id === judgeB.userId);
       assert(threadAB, "Thread A-B exists");
 
@@ -206,6 +207,7 @@ export const tests = [
 
       // Conflicting clientId -> 409 message_conflict
       const msgList = await ctx.client.apiAs("A", `/api/dm?resource=messages&threadId=${threadAB.id}`);
+      assertEqual(msgList.status, 200, "Message history loaded");
       const existingFromA = msgList.data.messages.find((m) => m.senderId === judgeA.userId);
       assert(existingFromA, "Message from Judge A exists in thread A-B");
       const conflictRes = await ctx.client.apiAs("A", "/api/dm", {
@@ -269,10 +271,10 @@ export const tests = [
           }
         }, { accountId: judgeA.userId, peerId: judgeB.userId });
 
-        await pageA.reload({ waitUntil: "networkidle" });
+        await pageA.reload({ waitUntil: "domcontentloaded" });
         await pageA.locator("#inbox-member").fill(judgeB.profile.username);
         await pageA.getByRole("button", { name: "Find member" }).click();
-        await pageA.getByRole("button", { name: "Open" }).click();
+        await pageA.getByRole("button", { name: "Open", exact: true }).click();
 
         const convo = pageA.locator("section[aria-label^='Conversation with ']");
         await convo.locator("h3", { hasText: "Safety code changed" }).waitFor({ timeout: 10_000 });

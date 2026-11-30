@@ -6,6 +6,8 @@
 - [x] 3.1 Community and Obsidian shipped at `1eee812`. The isolated Messages rehearsal passed private-channel isolation, ciphertext storage, and delivery and recovery checks.
 - [x] 3.2 Personal workspace shipped at `4465f09` after an isolated hosted rehearsal. It includes authenticated My Desk, private tasks and materials, custom Focus, and credited progress.
 - [x] 3.3 The Living Library and encrypted one-to-one Messages shipped at `ea85ec3`. The hosted rehearsal covered private invitations, authorized Presence, capacity, server-synchronized deadlines, scheduled starts and one study credit per completed block.
+- [x] Friends studying updates as mutual follows share or end focus sessions. The Focus room supports native fullscreen and an in-app Zen view.
+- [x] The final Messages update includes one people and chat search, on-device previews, an easier mobile conversation view, encrypted photo and PDF attachments, and encrypted small groups. The Common Room shows pending posts and previews study PDFs.
 
 The production alias is [Moku](https://moku-study-lavasa.vercel.app). Public home, signup, login and privacy pages returned 200. Signed-out access to Desk, Library, and Messages redirects to login, and the private APIs return 401.
 
@@ -16,10 +18,11 @@ The production alias is [Moku](https://moku-study-lavasa.vercel.app). Public hom
 | 3.2 Personal workspace | `4465f0937cdf72fbb02704d8ab44cc131e82cd6d` | [Isolated 3.2 preview](https://moku-study-in-sync-lwjfx5lr5-just-me-a519.vercel.app) | `dpl_HSVD2EJite1hgY8LFRLu2d8dMLYc` |
 | 3.3 Living Library and Messages | `ea85ec3f6e0bd57ca6c148363e90ab71368e4162` | [Isolated 3.3 preview](https://moku-study-in-sync-jatt834l6-just-me-a519.vercel.app) | `dpl_B5v2QE6FE9qyoARvg3LjnyrKgzxF` |
 | Live friend focus and fullscreen Zen | `4d18f81be5a885e1a761f0a7437ae20a0c837438` | Mutual-follow visibility, outsider isolation, and synchronized table rehearsal | `dpl_AFXybjUqtJR2PMe9o411S2rBPRxT` |
+| Messages and Common Room polish | `14778fb4665756207cb940dc6b9e7af9306059f6` | [Isolated Messages preview](https://moku-study-in-sync-mwhnic9ti-just-me-a519.vercel.app) | [Moku production](https://moku-study-lavasa.vercel.app) |
 
 The migration filenames match the production database history. Apply them in order on new environments. The app deployed each increment after the isolated database rehearsals. Both deadline and scheduled-table reminder jobs were active in production at release.
 
-For rollback, reassign the production alias to the last verified deployment for the desired milestone. The 3.2 deployment is the previous application release. Retain the compatible database migrations. To pause Messages for a future build, set the production flag to false and deploy again.
+For rollback, reassign the production alias to the last verified deployment for the desired milestone. The live friend-focus deployment is the previous application release. Retain the compatible database migrations. To pause groups or attachments separately, set their production flag to false and deploy again.
 
 ## Remaining validation
 

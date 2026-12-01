@@ -7,6 +7,7 @@ import { AuthFrame } from "./auth-frame";
 import { AvatarPicker } from "./avatar-picker";
 import { ApiError, errorText, json, request } from "./client";
 import { studyModes } from "./study-modes";
+import { StudyTour } from "./study-tour";
 import type { StudyMode } from "./types";
 import styles from "./onboarding-view.module.css";
 
@@ -14,27 +15,30 @@ const steps = [
   {
     label: "Profile",
     title: "Make it yours.",
-    description: "Make a desk your own in Moku, a quiet place to focus alongside other students.",
+    description: "Choose a name classmates will recognize and a username they can search for.",
   },
   {
-    label: "Subjects",
+    label: "Study tags",
     title: "What are you studying?",
-    description: "Add the subjects you want other students to find in Discover.",
+    description: "Add study tags to help classmates find you by subject in Discover.",
   },
   {
-    label: "Focus",
+    label: "Timer",
     title: "Choose your first block.",
-    description: "Pick a stretch of focus time. Moku will offer a break when you finish.",
+    description: "Choose a focus and break length for your first session. You can change it in Focus.",
   },
 ] as const;
 
-type Step = 0 | 1 | 2;
+const progressLabels = [...steps.map(({ label }) => label), "Tour"];
+
+type Step = 0 | 1 | 2 | 3;
 type Draft = {
   step: Step;
   displayName: string;
   username: string;
   subjects: string;
   mode: StudyMode;
+  tourStop?: string;
 };
 
 const emptyDraft: Draft = { step: 0, displayName: "", username: "", subjects: "", mode: "25/5" };
@@ -49,7 +53,8 @@ function restoreDraft(key: string): Draft {
       username: saved.username.slice(0, 24),
       subjects: typeof saved.subjects === "string" ? saved.subjects.slice(0, 274) : "",
       mode: saved.mode === "50/10" ? "50/10" : "25/5",
-      step: validProfile && (saved.step === 1 || saved.step === 2) ? saved.step : 0,
+      step: validProfile && (saved.step === 1 || saved.step === 2 || saved.step === 3) ? saved.step : 0,
+      tourStop: typeof saved.tourStop === "string" ? saved.tourStop : undefined,
     };
   } catch {
     return emptyDraft;
@@ -65,12 +70,12 @@ function subjectsFrom(text: string) {
   return [...subjects.values()];
 }
 
-export function OnboardingView({ userId }: { userId: string }) {
+export function OnboardingView({ userId, inboxEnabled }: { userId: string; inboxEnabled: boolean }) {
   const router = useRouter();
   const key = "moku:onboarding:" + userId;
   const [draft, setDraft] = useState(emptyDraft);
   const [ready, setReady] = useState(false);
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useState<"save" | "signOut">();
   const [signOutError, setSignOutError] = useState("");
   const [photo, setPhoto] = useState<File>();
   const [photoRetry, setPhotoRetry] = useState<string>();
@@ -81,7 +86,7 @@ export function OnboardingView({ userId }: { userId: string }) {
   const subjects = useRef<HTMLInputElement>(null);
   const focusHeading = useRef(false);
   const { step } = draft;
-  const copy = steps[step];
+  const busy = pending !== undefined;
 
   useEffect(() => {
     setDraft(restoreDraft(key));
@@ -121,8 +126,8 @@ export function OnboardingView({ userId }: { userId: string }) {
   }
 
   async function signOut() {
-    if (pending) return;
-    setPending(true);
+    if (busy) return;
+    setPending("signOut");
     setSignOutError("");
     try {
       await request("/api/auth/logout", json("POST", {}));
@@ -130,7 +135,7 @@ export function OnboardingView({ userId }: { userId: string }) {
       router.refresh();
     } catch (failure) {
       setSignOutError(errorText(failure));
-      setPending(false);
+      setPending(undefined);
     }
   }
 
@@ -141,8 +146,18 @@ export function OnboardingView({ userId }: { userId: string }) {
     await request("/api/profile/avatar", { method: "POST", body });
   }
 
-  async function finish(studyTags: string[]) {
-    setPending(true);
+  function collectStudyTags() {
+    const tags = subjectsFrom(draft.subjects);
+    if (tags.length <= 8 && tags.every((tag) => [...tag].length <= 32)) return tags;
+    goTo(1);
+    setError({ message: "Add up to 8 subjects with 32 characters or fewer each.", field: "subjects" });
+  }
+
+  async function finish() {
+    if (!ready || busy) return;
+    const studyTags = collectStudyTags();
+    if (!studyTags) return;
+    setPending("save");
     setError(undefined);
     try {
       await request("/api/profile", json("PATCH", {
@@ -157,7 +172,7 @@ export function OnboardingView({ userId }: { userId: string }) {
       } else {
         setError({ message: errorText(failure) });
       }
-      setPending(false);
+      setPending(undefined);
       return;
     }
     try { localStorage.removeItem(key); } catch { /* Storage is optional. */ }
@@ -165,20 +180,20 @@ export function OnboardingView({ userId }: { userId: string }) {
   }
 
   async function finishPhoto() {
-    setPending(true);
+    setPending("save");
     try {
       await uploadPhoto();
       enterFocus();
     } catch (failure) {
       focusHeading.current = true;
       setPhotoRetry(errorText(failure));
-      setPending(false);
+      setPending(undefined);
     }
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!ready || pending) return;
+    if (!ready || busy) return;
     if (step === 0) {
       if (!draft.displayName.trim()) {
         setError({ message: "Enter a display name.", field: "displayName" });
@@ -191,22 +206,44 @@ export function OnboardingView({ userId }: { userId: string }) {
       goTo(1);
       return;
     }
-    const studyTags = subjectsFrom(draft.subjects);
-    if (studyTags.length > 8 || studyTags.some((tag) => [...tag].length > 32)) {
-      goTo(1);
-      setError({ message: "Add up to 8 subjects with 32 characters or fewer each.", field: "subjects" });
-      return;
+    if (step === 1) {
+      if (collectStudyTags()) goTo(2);
+    } else if (step === 2) {
+      goTo(3);
     }
-    if (step === 1) goTo(2);
-    else void finish(studyTags);
   }
 
+  const signOutAction = (
+    <button type="button" className="moku-subtle-link" disabled={busy} onClick={() => void signOut()}>
+      {pending === "signOut" ? "Signing out…" : "Sign out"}
+    </button>
+  );
+
+  if (step === 3 && !photoRetry) {
+    return (
+      <AuthFrame wide footerAction={signOutAction}>
+        <StudyTour
+          inboxEnabled={inboxEnabled}
+          headingRef={title}
+          onboarding={{
+            mode: draft.mode,
+            stop: draft.tourStop,
+            busy,
+            saving: pending === "save",
+            error: error?.message || signOutError,
+            onStopChange: (tourStop) => update({ tourStop }),
+            onBack: () => goTo(2),
+            onFinish: () => void finish(),
+          }}
+        />
+      </AuthFrame>
+    );
+  }
+
+  const copy = steps[step === 3 ? 2 : step];
+
   return (
-    <AuthFrame footerAction={
-      <button type="button" className="moku-subtle-link" disabled={pending} onClick={() => void signOut()}>
-        Sign out
-      </button>
-    }>
+    <AuthFrame footerAction={signOutAction}>
       <section className={"moku-auth-panel " + styles.onboarding} aria-labelledby="profile-title">
         {photoRetry ? (
           <>
@@ -214,18 +251,18 @@ export function OnboardingView({ userId }: { userId: string }) {
             <p>You can enter the Focus room or try uploading your photo again.</p>
             <p className="moku-error" role="alert">{photoRetry}</p>
             <div className={styles.actions}>
-              <button className="moku-button" type="button" disabled={pending} onClick={() => void finishPhoto()}>
-                {pending ? "Uploading…" : "Retry photo"}
+              <button className="moku-button" type="button" disabled={busy} onClick={() => void finishPhoto()}>
+                {pending === "save" ? "Uploading…" : "Retry photo"}
               </button>
-              <button className="moku-button moku-button--primary" type="button" disabled={pending} onClick={enterFocus}>
-                Enter the Focus room <ArrowRight size={16} aria-hidden="true" />
+              <button className="moku-button moku-button--primary" type="button" disabled={busy} onClick={enterFocus}>
+                Go to Focus <ArrowRight size={16} aria-hidden="true" />
               </button>
             </div>
           </>
         ) : (
           <>
             <ol className={styles.steps} aria-label="Profile setup progress">
-              {steps.map(({ label }, index) => (
+              {progressLabels.map((label, index) => (
                 <li key={label} aria-current={index === step ? "step" : undefined} data-complete={index < step || undefined}>
                   {label}
                 </li>
@@ -233,7 +270,7 @@ export function OnboardingView({ userId }: { userId: string }) {
             </ol>
             <h1 id="profile-title" ref={title} tabIndex={-1}>{copy.title}</h1>
             <p>{copy.description}</p>
-            <form className="moku-form" onSubmit={submit} aria-busy={pending || !ready}>
+            <form className="moku-form" onSubmit={submit} aria-busy={busy || !ready}>
               {step === 0 && (
                 <>
                   <label>
@@ -298,35 +335,32 @@ export function OnboardingView({ userId }: { userId: string }) {
                 </label>
               )}
               {step === 2 && (
-                <>
-                  <fieldset className={styles.choices} disabled={pending}>
-                    <legend className="sr-only">First focus session length</legend>
-                    {studyModes.map(({ value, focus, break: rest }) => (
-                      <label className={styles.choice} key={value}>
-                        <input
-                          className="sr-only"
-                          type="radio"
-                          name="first-focus"
-                          value={value}
-                          checked={draft.mode === value}
-                          onChange={() => update({ mode: value })}
-                        />
-                        <span><strong>{focus} min</strong><small>{rest} min break</small></span>
-                      </label>
-                    ))}
-                  </fieldset>
-                  <p className={styles.orientation}>See who’s studying in Discover. Share your completed focus time and Notes in the study journal.</p>
-                </>
+                <fieldset className={styles.choices} disabled={busy}>
+                  <legend className="sr-only">First focus session length</legend>
+                  {studyModes.map(({ value, focus, break: rest }) => (
+                    <label className={styles.choice} key={value}>
+                      <input
+                        className="sr-only"
+                        type="radio"
+                        name="first-focus"
+                        value={value}
+                        checked={draft.mode === value}
+                        onChange={() => update({ mode: value })}
+                      />
+                      <span><strong>{focus} min</strong><small>{rest} min break</small></span>
+                    </label>
+                  ))}
+                </fieldset>
               )}
               {error && <p className="moku-error" role="alert" id="onboarding-error">{error.message}</p>}
               <div className={styles.actions}>
                 {step > 0 && (
-                  <button className="moku-subtle-link" type="button" disabled={pending} onClick={() => goTo(step === 2 ? 1 : 0)}>
+                  <button className="moku-subtle-link" type="button" disabled={busy} onClick={() => goTo(step === 2 ? 1 : 0)}>
                     <ArrowLeft size={16} aria-hidden="true" /> Back
                   </button>
                 )}
-                <button className="moku-button moku-button--primary" type="submit" disabled={!ready || pending}>
-                  {pending ? "Saving…" : step === 2 ? "Enter the Focus room" : "Continue"}
+                <button className="moku-button moku-button--primary" type="submit" disabled={!ready || busy}>
+                  {step === 2 ? "See the tour" : "Continue"}
                   <ArrowRight size={16} aria-hidden="true" />
                 </button>
               </div>

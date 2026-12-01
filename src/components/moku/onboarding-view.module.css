@@ -4,7 +4,7 @@
 
 .steps {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 10px;
   padding: 0;
@@ -58,13 +58,6 @@
 .choice small { color: var(--muted); }
 .choice > input:checked + span { border-color: var(--green); box-shadow: inset 0 -3px var(--green); background: var(--green-soft); }
 .choice > input:focus-visible + span { outline: 2px solid var(--green); outline-offset: 3px; }
-
-.orientation {
-  padding-left: 12px;
-  border-left: 2px solid var(--sage);
-  color: var(--muted);
-  font-size: 14px;
-}
 
 .actions {
   display: flex;

@@ -7,5 +7,5 @@ export default async function OnboardingPage() {
   const user = await getUser();
   if (!user) redirect("/auth/login");
   if (await getProfile(user.id)) redirect("/desk");
-  return <OnboardingView key={user.id} userId={user.id} />;
+  return <OnboardingView key={user.id} userId={user.id} inboxEnabled={process.env.DM_ENABLED === "true"} />;
 }

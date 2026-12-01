@@ -59,7 +59,8 @@ export const tests = [
         await page.getByLabel("Username").fill(username);
         await page.getByRole("button", { name: "Continue" }).click();
         await page.getByRole("button", { name: "Continue" }).click();
-        await page.getByRole("button", { name: "Enter the Focus room" }).click();
+        await page.getByRole("button", { name: "See the tour" }).click();
+        await page.getByRole("button", { name: "Skip tour" }).click();
         await page.waitForURL(/\/focus\?mode=/);
 
         const sidebarPerson = (await page.locator(".moku-sidebar-person").textContent()) || "";

@@ -4,9 +4,9 @@ import Link from "next/link";
 import { Brand } from "./brand";
 import { AppearanceControl } from "./appearance-control";
 
-export function AuthFrame({ children, footerAction }: { children: ReactNode; footerAction?: ReactNode }) {
+export function AuthFrame({ children, footerAction, wide }: { children: ReactNode; footerAction?: ReactNode; wide?: boolean }) {
   return (
-    <main className="moku-auth-frame">
+    <main className={wide ? "moku-auth-frame moku-auth-frame--wide" : "moku-auth-frame"}>
       <div className="moku-auth-main">
         <Brand />
         {children}
@@ -16,7 +16,7 @@ export function AuthFrame({ children, footerAction }: { children: ReactNode; foo
           <AppearanceControl compact />
         </footer>
       </div>
-      <div className="moku-auth-art" aria-hidden="true">
+      {!wide && <div className="moku-auth-art" aria-hidden="true">
         <Image
           src="/quiet-library/daylight.webp"
           alt=""
@@ -24,7 +24,7 @@ export function AuthFrame({ children, footerAction }: { children: ReactNode; foo
           sizes="(max-width: 760px) 100vw, 49vw"
           priority
         />
-      </div>
+      </div>}
     </main>
   );
 }

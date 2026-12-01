@@ -13,6 +13,10 @@ export default function SettingsPage() {
       </section>
       <MemberSettingsForm />
       <PresenceSettings />
+      <section className="moku-settings-section" aria-labelledby="getting-started-title">
+        <h2 id="getting-started-title">Getting started</h2>
+        <Link className="moku-subtle-link" href="/settings/tour">Take the Moku tour</Link>
+      </section>
       <section className="moku-settings-section" aria-labelledby="account-settings-title">
         <h2 id="account-settings-title">Account</h2>
         <Link className="moku-subtle-link" href="/profile">Edit your profile</Link>

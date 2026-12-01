@@ -382,7 +382,8 @@ export const tests = [
         await page.getByRole("button", { name: "Continue" }).click();
         await page.getByLabel("Study tags").fill("Rust, Compilers, ML");
         await page.getByRole("button", { name: "Continue" }).click();
-        await page.getByRole("button", { name: "Enter the Focus room" }).click();
+        await page.getByRole("button", { name: "See the tour" }).click();
+        await page.getByRole("button", { name: "Skip tour" }).click();
         await page.waitForURL(/\/focus\?mode=/);
 
         await page.goto(`${ctx.baseUrl}/profile`, { waitUntil: "networkidle" });

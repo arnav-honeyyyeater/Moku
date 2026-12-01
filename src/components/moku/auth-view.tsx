@@ -45,6 +45,12 @@ const content = {
   },
 };
 
+const signedInDestination = {
+  login: "/desk",
+  confirm: "/onboarding",
+  reset: "/auth/login?reset=success",
+} as const;
+
 export function AuthView({
   mode,
   tokenHash,
@@ -142,7 +148,7 @@ export function AuthView({
         setRecoveryRequested(true);
       } else {
         navigating = true;
-        router.replace(step === "reset" ? "/auth/login?reset=success" : "/desk");
+        router.replace(signedInDestination[step]);
         router.refresh();
       }
     } catch (error) {

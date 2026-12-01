@@ -52,17 +52,28 @@ export const tests = [
         assertEqual(await page.getByLabel("Study tags").inputValue(), "Systems, Math", "Interrupted setup resumes with subjects");
         await page.getByRole("button", { name: "Continue" }).click();
         await page.locator("input[name='first-focus'][value='50/10']").check({ force: true });
-        await page.getByRole("button", { name: "Enter the Focus room" }).click();
+        await page.getByRole("button", { name: "See the tour" }).click();
+        const features = page.getByRole("navigation", { name: "Tour features" });
+        const expectedFeatures = ["My Desk", "Focus", "Library", "Feed", ...(ctx.dmEnabled ? ["Messages"] : [])];
+        await features.waitFor();
+        assertEqual((await features.getByRole("button").allTextContents()).map((label) => label.trim()).join(", "), expectedFeatures.join(", "), "Tour matches the enabled navigation features");
+        await page.getByRole("button", { name: "Next", exact: true }).click();
+        await page.reload({ waitUntil: "networkidle" });
+        await features.getByRole("button", { name: "Focus", exact: true }).waitFor();
+        assertEqual((await features.locator('[aria-current="step"]').textContent())?.trim(), "Focus", "Interrupted tour resumes at the current stop");
+        await page.getByRole("button", { name: "Skip tour" }).click();
         await page.getByRole("alert").filter({ hasText: "That username is taken" }).waitFor();
         assertEqual(await page.getByLabel("Username").getAttribute("aria-invalid"), "true", "Duplicate username is identified");
         await page.getByLabel("Username").fill(targetUsername);
         await page.getByRole("button", { name: "Continue" }).click();
         assertEqual(await page.getByLabel("Study tags").inputValue(), "Systems, Math", "Subjects kept after a duplicate username");
         await page.getByRole("button", { name: "Continue" }).click();
+        await page.getByRole("button", { name: "See the tour" }).click();
+        await features.getByRole("button", { name: expectedFeatures.at(-1), exact: true }).click();
 
         const [patchRes] = await Promise.all([
           page.waitForResponse((res) => res.url().endsWith("/api/profile") && res.request().method() === "PATCH"),
-          page.getByRole("button", { name: "Enter the Focus room" }).click(),
+          page.getByRole("button", { name: "Go to Focus" }).click(),
         ]);
         assertEqual(patchRes.status(), 200, "PATCH /api/profile on onboarding");
         assertEqual((await patchRes.json()).profile.studyTags.join(", "), "Systems, Math", "Saved study tags");
@@ -75,6 +86,12 @@ export const tests = [
         await page.getByText("Ready to focus", { exact: true }).waitFor();
         await page.goto(`${ctx.baseUrl}/onboarding`, { waitUntil: "networkidle" });
         await page.waitForURL("**/desk");
+        await page.goto(`${ctx.baseUrl}/settings`);
+        await page.getByRole("link", { name: "Take the Moku tour" }).click();
+        await page.waitForURL("**/settings/tour");
+        await features.getByRole("button", { name: "Library", exact: true }).click();
+        await page.getByRole("link", { name: "Open Library" }).click();
+        await page.waitForURL("**/library");
       } finally {
         if (context) await context.close().catch(() => {});
         const errs = await cleanup.runAll();
